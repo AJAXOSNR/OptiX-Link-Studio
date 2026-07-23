@@ -764,9 +764,26 @@ router-switch.com, fetched 2026-07-23). Findings:
       dataConfidence: "published" }
   };
 
-  return { platforms, architecturePresets, fiberTypes };
+  // Nonlinear-noise calibration constant: physics.nonlinearSnrDb() needs kNli =
+  // fiberType.nonlinearCoeffPerWKm * NLI_SCALING_FACTOR. Calibrated (not first-principles --
+  // the full GN-model needs symbol rate/channel spacing/count this app doesn't model, see
+  // spec §6.3) against a stated reference point: 19 dBm launch, ~20.7 km effective length
+  // (a single ~200 km G.652.D span, this app's own default scenario), targeting a nonlinear
+  // SNR around 32 dB there -- healthy and non-dominant, consistent with real coherent systems
+  // being operated below their nonlinear threshold at typical launch powers (and consistent
+  // with the pre-rebuild app's own heuristic, which showed only a 0.45 dB nonlinear penalty
+  // at this same launch power).
+  const NLI_SCALING_FACTOR = 4e-7;
+
+  return { platforms, architecturePresets, fiberTypes, NLI_SCALING_FACTOR };
 });
 ```
+
+**Revision note:** this task's `NLI_SCALING_FACTOR` (and the equivalent constant referenced
+in Tasks 8-10) was corrected mid-implementation after Task 8's manual verification found the
+originally-planned value (`0.0016`) was never derived against a reference point and made
+nonlinear noise exceed signal power at normal operating conditions. `4e-7` is the corrected,
+derived value — see the comment above and the progress ledger for the derivation.
 
 There is no automated test for this task (it's data, not logic) — verification is that
 `node -e "console.log(Object.keys(require('./data/catalog.js').platforms))"` prints
@@ -1182,7 +1199,7 @@ section:
     const fiber = OLS.catalog.fiberTypes[i.fiberTypeId];
     const linkResult = OLS.topology.computeLinkOsnr({
       ...built,
-      kNli: fiber.nonlinearCoeffPerWKm * 0.0016, // scales published gamma into the k_NLI proxy used by physics.nonlinearSnrDb
+      kNli: fiber.nonlinearCoeffPerWKm * OLS.catalog.NLI_SCALING_FACTOR, // calibrated constant, see data/catalog.js
       refLengthKm: 100
     });
 
@@ -1383,7 +1400,7 @@ function and call whichever applies:
     const primaryFiber = OLS.catalog.fiberTypes[sites[0].fiberTypeId];
     const linkResult = OLS.topology.computeLinkOsnr({
       ...built,
-      kNli: primaryFiber.nonlinearCoeffPerWKm * 0.0016,
+      kNli: primaryFiber.nonlinearCoeffPerWKm * OLS.catalog.NLI_SCALING_FACTOR,
       refLengthKm: 100
     });
 
@@ -1502,6 +1519,25 @@ function failingScenario() {
 }
 
 function passingScenario() {
+  // 280 km (not the app's UI default of 200 km): hand-verified against physics.js's actual
+  // formulas to land at +5.25 dB OSNR margin and +8.8 dB power margin -- both comfortably
+  // PASS. At 200 km with this architecture's fixed 20 dB preamp gain, receiver input power
+  // (~+10 dBm) exceeds this board's +2 dBm overload limit -- a real, not spurious, finding
+  // (see the Task 6/8 calibration revision note) that the attenuator-pad/reduce-launch-power
+  // levers above exist to fix, not something to hide by picking a fixture that avoids it.
+  return {
+    platformId: "um", boardId: "n402", rate: 400, modulation: "QPSK",
+    distanceKm: 280, fiberTypeId: "g652", attenuationDbPerKm: 0.21, passiveLossDb: 3,
+    designMarginDb: 3, architectureId: "raman", launchPowerDbm: 19, ramanOnOffGainDb: 16
+  };
+}
+
+function overloadedScenario() {
+  // Same board/architecture as the app's own UI default (200 km, Terminal Super Raman) --
+  // this is the exact case Task 8's manual verification found: OSNR is fine, but the fixed
+  // 20 dB preamp gain drives receiver input power (~+10 dBm) over this board's +2 dBm
+  // overload limit. Confirms the attenuator-pad/reduce-launch-power levers exist for a real
+  // reason, not a hypothetical one.
   return {
     platformId: "um", boardId: "n402", rate: 400, modulation: "QPSK",
     distanceKm: 200, fiberTypeId: "g652", attenuationDbPerKm: 0.21, passiveLossDb: 3,
@@ -1531,6 +1567,17 @@ test("findImprovements returns an empty array (not fabricated advice) when the s
 
 test("findImprovements on an already-passing scenario returns candidates with equal or better margin, or empty", () => {
   const results = recommender.findImprovements(passingScenario());
+  for (const r of results) {
+    assert.equal(r.resultVerdict.pass, true);
+  }
+});
+
+test("findImprovements finds a real fix for a receiver-overload scenario (attenuator pad or reduced launch power)", () => {
+  const results = recommender.findImprovements(overloadedScenario());
+  assert.ok(results.length > 0, "expected at least one candidate to fix the overload");
+  const fixesOverload = results.some((r) =>
+    r.changedAxes.includes("attenuatorPad") || r.changedAxes.includes("launchPower"));
+  assert.ok(fixesOverload, "expected an attenuatorPad or launchPower candidate among the results");
   for (const r of results) {
     assert.equal(r.resultVerdict.pass, true);
   }
@@ -1571,18 +1618,23 @@ Expected: FAIL — `Cannot find module '../recommender.js'`
       preampNfDb: preset.preampNfDb
     });
     const linkResult = topology.computeLinkOsnr({
-      ...built, kNli: fiber.nonlinearCoeffPerWKm * 0.0016, refLengthKm: 100
+      ...built, kNli: fiber.nonlinearCoeffPerWKm * catalog.NLI_SCALING_FACTOR, refLengthKm: 100
     });
     const requiredOsnrDb = physics.requiredOsnrDb({
       boardOsnrRequiredDb: board.osnrRequiredDb[scenario.rate],
       implPenaltyDb: board.implPenaltyDb,
       modulation: scenario.modulation
     });
+    // A fixed attenuator pad before the receiver reduces receiver input power without
+    // touching OSNR (a passive pad attenuates signal and already-injected ASE noise
+    // equally) -- modeled here as a post-hoc adjustment rather than a new chain stage,
+    // since it only affects the power-margin side of the verdict, never the OSNR side.
+    const receiverInputDbm = linkResult.receiverInputDbm - (scenario.attenuatorPadDb || 0);
     return physics.verdict({
       estimatedOsnrDb: linkResult.osnrDb,
       requiredOsnrDb,
       designMarginDb: scenario.designMarginDb,
-      receiverInputDbm: linkResult.receiverInputDbm,
+      receiverInputDbm,
       rxSensitivityDbm: board.rxSensitivityDbm,
       rxOverloadDbm: board.rxOverloadDbm
     });
@@ -1621,10 +1673,14 @@ Expected: FAIL — `Cannot find module '../recommender.js'`
           description: `Switch fiber to ${fiber.name}` });
       }
     }
-    for (const deltaDbm of [1, 2]) {
+    for (const deltaDbm of [1, 2, -1, -2, -3]) {
+      const newLaunchPowerDbm = scenario.launchPowerDbm + deltaDbm;
+      if (newLaunchPowerDbm < 0) continue;
       candidates.push({ changedAxes: ["launchPower"],
-        scenario: { ...scenario, launchPowerDbm: scenario.launchPowerDbm + deltaDbm },
-        description: `Increase launch power by ${deltaDbm} dB` });
+        scenario: { ...scenario, launchPowerDbm: newLaunchPowerDbm },
+        description: deltaDbm > 0
+          ? `Increase launch power by ${deltaDbm} dB`
+          : `Reduce launch power by ${Math.abs(deltaDbm)} dB` });
     }
     for (const deltaDb of [1, 1.5]) {
       if (scenario.passiveLossDb - deltaDb >= 0) {
@@ -1632,6 +1688,16 @@ Expected: FAIL — `Cannot find module '../recommender.js'`
           scenario: { ...scenario, passiveLossDb: scenario.passiveLossDb - deltaDb },
           description: `Reduce splice/connector loss by ${deltaDb} dB (re-splice the route)` });
       }
+    }
+    // A fixed attenuator pad is a real, low-cost mitigation for receiver overload -- a
+    // condition an over-provisioned architecture on a comparatively short/low-loss span
+    // can genuinely produce (see Task 6/8's calibration revision note). Without this lever,
+    // an overload finding would have no fix path in the modeled catalog even though real
+    // engineering practice resolves it trivially.
+    for (const padDb of [2, 4, 6]) {
+      candidates.push({ changedAxes: ["attenuatorPad"],
+        scenario: { ...scenario, attenuatorPadDb: (scenario.attenuatorPadDb || 0) + padDb },
+        description: `Add a ${padDb} dB fixed attenuator pad before the receiver` });
     }
     // one high-value two-axis combo: best-reach board + Raman architecture together
     const reachBoard = platform.lines.find((b) => b.formats.includes("QPSK") && b.rates.includes(scenario.rate));
@@ -1674,7 +1740,7 @@ Expected: FAIL — `Cannot find module '../recommender.js'`
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `node --test test/`
-Expected: PASS (4 new tests)
+Expected: PASS (5 new tests)
 
 - [ ] **Step 5: Commit**
 
@@ -2024,6 +2090,26 @@ git commit -m "feat: browser-facing physics sanity harness for non-technical ver
   publicly available and are `"estimated"` throughout; closing that gap requires access to
   Huawei's restricted NCE/partner documentation, which is out of reach for a public-web
   research pass.
+
+## Mid-execution correction: nonlinear calibration and receiver-overload recommender levers
+
+Task 8's manual browser verification (not a formula review — the formulas were already
+verified correct in Tasks 2-5's reviews) found that this plan's originally-chosen
+`NLI_SCALING_FACTOR` (`0.0016`) was never derived against a reference point and made
+nonlinear noise exceed signal power at normal operating conditions. It's corrected to `4e-7`,
+derived against a stated reference (19 dBm launch, ~20.7 km effective length, targeting a
+non-dominant ~32 dB nonlinear SNR there) — see `data/catalog.js` and Task 6's revision note.
+
+That fix surfaced a second, independent, and more interesting finding: even corrected, this
+plan's default scenario (200 km, Terminal Super Raman) still fails — but for a real reason.
+The architecture's fixed 20 dB preamp gain drives receiver input power over this board's
++2 dBm overload limit at this comparatively short/low-loss span. This is a genuine, valuable
+finding (a high-gain long-haul architecture over-provisioned for a short span, exactly the
+kind of thing real engineering practice catches with a fixed attenuator pad), not a bug to
+paper over — but the original Task 10 plan had no lever to fix it. Task 10 now includes an
+`attenuatorPad` candidate axis (models a passive pad: reduces receiver power without
+touching OSNR margin, since a passive pad attenuates already-injected noise and signal
+equally) and extends the launch-power axis to include decreases, not just increases.
 
 ## Self-Review
 

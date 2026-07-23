@@ -107,5 +107,18 @@
       dataConfidence: "published" }
   };
 
-  return { platforms, architecturePresets, fiberTypes };
+  // Nonlinear-noise calibration constant: physics.nonlinearSnrDb() needs kNli =
+  // fiberType.nonlinearCoeffPerWKm * NLI_SCALING_FACTOR. Calibrated (not first-principles --
+  // the full GN-model needs symbol rate/channel spacing/count this app doesn't model, see
+  // spec §6.3) against a stated reference point: 19 dBm launch, ~20.7 km effective length
+  // (a single ~200 km G.652.D span, this app's own default scenario), targeting a nonlinear
+  // SNR around 32 dB there -- healthy and non-dominant, consistent with real coherent systems
+  // being operated below their nonlinear threshold at typical launch powers (and consistent
+  // with the pre-rebuild app's own heuristic, which showed only a 0.45 dB nonlinear penalty
+  // at this same launch power). An earlier value (0.0016) was never derived against a
+  // reference point and made nonlinear noise exceed signal power at normal operating
+  // conditions -- found and corrected during Task 8's manual verification.
+  const NLI_SCALING_FACTOR = 4e-7;
+
+  return { platforms, architecturePresets, fiberTypes, NLI_SCALING_FACTOR };
 });

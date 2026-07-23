@@ -40,7 +40,7 @@
     const fiber = OLS.catalog.fiberTypes[i.fiberTypeId];
     const linkResult = OLS.topology.computeLinkOsnr({
       ...built,
-      kNli: fiber.nonlinearCoeffPerWKm * 0.0016, // scales published gamma into the k_NLI proxy used by physics.nonlinearSnrDb
+      kNli: fiber.nonlinearCoeffPerWKm * OLS.catalog.NLI_SCALING_FACTOR, // calibrated constant, see data/catalog.js
       refLengthKm: 100
     });
 
