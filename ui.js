@@ -76,6 +76,31 @@
     els.decisionCopy.textContent = r.verdict.pass
       ? `The ${r.board.name} in ${r.rate}G ${r.modulation} mode closes over ${r.distanceKm} km with ${r.verdict.osnrMarginDb.toFixed(1)} dB OSNR margin and ${r.verdict.powerMarginDb.toFixed(1)} dB receiver-power margin, both with the full design margin intact.`
       : `The selected configuration does not close the ${r.distanceKm} km span (binding constraint: ${r.verdict.bindingConstraint === "power" ? "receiver input power range" : "OSNR"}).`;
+
+    els.spectrumBadge.textContent = r.rate === 400 && r.modulation === "QPSK" ? "100 GHz flex-grid" : r.rate >= 400 ? "Flex-grid" : "50 GHz grid";
+
+    const preset = OLS.catalog.architecturePresets[r.architectureId];
+    const effectiveRamanGain = preset.ramanAdjustable ? r.ramanOnOffGainDb : 0;
+    const steps = [
+      { label: "Launch", value: r.launchPowerDbm, type: "gain" },
+      { label: "Fiber + passive loss", value: -(r.fiberLossDb + r.passiveLossDb), type: "loss" },
+      { label: "Raman gain", value: effectiveRamanGain, type: "gain" },
+      { label: "Preamp gain", value: preset.preampGainDb, type: "gain" },
+      { label: "Receiver", value: r.receiverInputDbm, type: r.receiverInputDbm > r.board.rxSensitivityDbm ? "gain" : "loss" }
+    ];
+    const max = Math.max(...steps.map((s) => Math.abs(s.value)), 1);
+    els.waterfall.innerHTML = steps.map((s) => `<div class="waterfall-item ${s.type}"><div class="waterfall-bar" style="height:${Math.max(5, Math.abs(s.value) / max * 95)}px"></div><span>${s.label}<br><b>${s.value > 0 ? "+" : ""}${s.value.toFixed(1)}</b></span></div>`).join("");
+
+    const operatingLossDb = r.fiberLossDb + r.passiveLossDb;
+    const rows = [
+      ["Raw operating loss", `${operatingLossDb.toFixed(1)} dB`],
+      ["Raman on/off gain", `+${effectiveRamanGain.toFixed(1)} dB`, "positive"],
+      ["Estimated OSNR", `${r.osnrDb.toFixed(1)} dB`],
+      ["Board OSNR + implementation", `${r.requiredOsnrDb.toFixed(1)} dB`],
+      ["OSNR margin (design margin applied)", `${r.verdict.osnrMarginDb >= 0 ? "+" : ""}${r.verdict.osnrMarginDb.toFixed(1)} dB`, r.verdict.osnrMarginDb >= 0 ? "positive" : "negative"],
+      ["Receiver power margin", `${r.verdict.powerMarginDb >= 0 ? "+" : ""}${r.verdict.powerMarginDb.toFixed(1)} dB`, r.verdict.powerMarginDb >= 0 ? "positive" : "negative"]
+    ];
+    els.budgetTable.innerHTML = rows.map((x) => `<div class="budget-row"><span>${x[0]}</span><strong class="${x[2] || ""}">${x[1]}</strong></div>`).join("");
   }
 
   OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, syncBoardCapabilities, syncArchitectureCapabilities, render, badgeHtml };
