@@ -32,11 +32,61 @@
   function dbmToMw(dbm) { return Math.pow(10, dbm / 10); }
   function mwToDbm(mw) { return 10 * Math.log10(mw); }
 
+  function spanLossDb(distanceKm, attenuationDbPerKm) {
+    return distanceKm * attenuationDbPerKm;
+  }
+
+  function effectiveLengthKm(lengthKm, attenuationDbPerKm) {
+    const alphaNp = attenuationDbPerKm * Math.log(10) / 10; // dB/km -> 1/km (natural-log basis)
+    return (1 - Math.exp(-alphaNp * lengthKm)) / alphaNp;
+  }
+
+  // Each real amplifier's own local OSNR, from its own local input power and own NF.
+  function stageOsnrDb(inputPowerDbm, noiseFigureDb) {
+    return inputPowerDbm - noiseFigureDb + K_ASE_DB;
+  }
+
+  // Once injected, a stage's noise is amplified/attenuated identically to the signal by
+  // every later element, so its relative contribution to the final OSNR is fixed at the
+  // moment it's injected -- hence a simple reciprocal sum, not a further cascade.
+  function combineOsnrDb(dbValues) {
+    if (dbValues.length === 0) return Infinity;
+    const totalInverse = dbValues.reduce((sum, db) => sum + 1 / dbToLinear(db), 0);
+    if (totalInverse <= 0) return Infinity;
+    return linearToDb(1 / totalInverse);
+  }
+
+  // chain: array of { kind: "loss", lossDb } | { kind: "amp", gainDb, noiseFigureDb }
+  function walkChainOsnr(launchPowerDbm, chain) {
+    let currentPowerDbm = launchPowerDbm;
+    const stageOsnrValues = [];
+    for (const stage of chain) {
+      if (stage.kind === "loss") {
+        currentPowerDbm -= stage.lossDb;
+      } else if (stage.kind === "amp") {
+        stageOsnrValues.push(stageOsnrDb(currentPowerDbm, stage.noiseFigureDb));
+        currentPowerDbm += stage.gainDb;
+      } else {
+        throw new Error(`walkChainOsnr: unknown stage kind "${stage.kind}"`);
+      }
+    }
+    return {
+      finalPowerDbm: currentPowerDbm,
+      stageOsnrValues,
+      osnrDb: combineOsnrDb(stageOsnrValues)
+    };
+  }
+
   return {
     K_ASE_DB,
     dbToLinear,
     linearToDb,
     dbmToMw,
-    mwToDbm
+    mwToDbm,
+    spanLossDb,
+    effectiveLengthKm,
+    stageOsnrDb,
+    combineOsnrDb,
+    walkChainOsnr
   };
 });
