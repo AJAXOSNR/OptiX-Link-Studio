@@ -47,14 +47,16 @@
 
         <label>OSN 9800 platform
           <select id="platform">
-            <option value="u">U32 / U64 / M24</option>
-            <option value="k">K36 Kepler</option>
+            <option value="um">OSN 9800 U16/U32/U64 + M24</option>
+            <option value="k36">OSN 9800 K36 Kepler</option>
+            <option value="k12">OSN 9800 K12 Kepler</option>
           </select>
         </label>
 
         <label>Coherent line board
           <select id="lineBoard"></select>
           <span class="field-note" id="lineBoardNote"></span>
+          <span class="confidence-badge" id="lineBoardConfidence"></span>
         </label>
 
         <label>Client-side board
@@ -88,7 +90,7 @@
             <select id="fiberType">
               <option value="g652">G.652.D</option>
               <option value="g655">G.655</option>
-              <option value="ulll">Ultra-low-loss</option>
+              <option value="ull">Ultra-low-loss</option>
             </select>
           </label>
           <label>Attenuation
@@ -171,7 +173,7 @@
           <article><div class="metric-icon loss">↘</div><p>Design span loss</p><strong id="lossMetric">—</strong><small id="lossDetail">Fiber + passive + margin</small></article>
           <article><div class="metric-icon osnr">◌</div><p>Estimated OSNR</p><strong id="osnrMetric">—</strong><small id="osnrDetail">0.1 nm reference bandwidth</small></article>
           <article><div class="metric-icon margin">△</div><p>Net system margin</p><strong id="marginMetric">—</strong><small id="marginDetail">After engineering penalties</small></article>
-          <article><div class="metric-icon rx">◎</div><p>Receiver input</p><strong id="rxMetric">—</strong><small id="rxDetail">Per coherent superchannel</small></article>
+          <article><div class="metric-icon rx">◎</div><p>Receiver input</p><strong id="rxMetric">—</strong><small id="rxDetail">Per coherent superchannel</small><small id="rxRangeDetail"></small></article>
         </section>
 
         <section class="analysis-grid">
@@ -204,6 +206,10 @@
     <span>OptiX Link Studio · Optical engineering screening</span>
     <span>Assumptions are editable · Results are indicative · Vendor approval required</span>
   </footer>
-  <script src="app.js"></script>
+  <script src="data/catalog.js"></script>
+  <script src="physics.js"></script>
+  <script src="topology.js"></script>
+  <script src="ui.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>
