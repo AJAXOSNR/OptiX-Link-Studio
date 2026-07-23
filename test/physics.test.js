@@ -67,3 +67,38 @@ test("walkChainOsnr: a pure loss stage (no amp) contributes no noise, only atten
   assert.deepEqual(result.stageOsnrValues, []);
   assert.equal(result.osnrDb, Infinity); // no amplifier ever added noise
 });
+
+test("ramanEffectiveNoiseFigureDb: more on/off gain gives a lower (better) effective NF, floored", () => {
+  const noRaman = physics.ramanEffectiveNoiseFigureDb(30, 0, 1, -1);
+  const withRaman = physics.ramanEffectiveNoiseFigureDb(30, 16, 1, -1);
+  assert.ok(withRaman < noRaman);
+  const extreme = physics.ramanEffectiveNoiseFigureDb(30, 100, 1, -1);
+  assert.equal(extreme, -1); // floored, never implies unphysical noiseless amplification
+});
+
+test("buildRamanSpanStages: without Raman, the amp stage's NF equals the plain span loss", () => {
+  const stages = physics.buildRamanSpanStages(200, 0.21, 3, 0, 1, -1);
+  assert.equal(stages.length, 2);
+  assert.equal(stages[0].kind, "amp");
+  assert.ok(Math.abs(stages[0].gainDb - 0) < 1e-9);
+  assert.ok(Math.abs(stages[0].noiseFigureDb - (200 * 0.21 + 3)) < 1e-9);
+  assert.equal(stages[1].kind, "loss");
+  assert.ok(Math.abs(stages[1].lossDb - (200 * 0.21 + 3)) < 1e-9); // no gain to net out
+});
+
+test("buildRamanSpanStages: with Raman, net loss stage is reduced by the on/off gain", () => {
+  const stages = physics.buildRamanSpanStages(200, 0.21, 3, 16, 1, -1);
+  const spanLoss = 200 * 0.21 + 3;
+  assert.ok(Math.abs(stages[1].lossDb - (spanLoss - 16)) < 1e-9);
+  assert.ok(stages[0].noiseFigureDb < spanLoss); // Raman improved the effective NF
+});
+
+test("Raman-assisted span through walkChainOsnr beats an unassisted span of the same distance", () => {
+  const withRaman = physics.buildRamanSpanStages(200, 0.21, 3, 16, 1, -1)
+    .concat([{ kind: "amp", gainDb: 20, noiseFigureDb: 5 }]);
+  const withoutRaman = physics.buildRamanSpanStages(200, 0.21, 3, 0, 1, -1)
+    .concat([{ kind: "amp", gainDb: 20, noiseFigureDb: 5 }]);
+  const a = physics.walkChainOsnr(19, withRaman);
+  const b = physics.walkChainOsnr(19, withoutRaman);
+  assert.ok(a.osnrDb > b.osnrDb);
+});

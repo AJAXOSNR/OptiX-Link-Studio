@@ -77,6 +77,30 @@
     };
   }
 
+  const DEFAULT_RAMAN_K = 1.0;
+  const DEFAULT_RAMAN_NF_FLOOR_DB = -1;
+
+  // Distributed Raman modeled as its own stage spanning the segment it protects. Without
+  // Raman, this stage's NF equals the segment's own passive loss (a purely lossy span
+  // degrades SNR by exactly its attenuation). Raman buys back noise figure roughly in
+  // proportion to its on/off gain (Islam, "Raman Amplifiers for Telecommunications"),
+  // floored so it can never imply unphysical noiseless amplification. Cited simplification,
+  // not a full distributed-gain simulation -- see spec §6.2.
+  function ramanEffectiveNoiseFigureDb(segmentSpanLossDb, ramanOnOffGainDb, kRaman, floorDb) {
+    const nf = segmentSpanLossDb - kRaman * ramanOnOffGainDb;
+    return Math.max(nf, floorDb);
+  }
+
+  function buildRamanSpanStages(distanceKm, attenuationDbPerKm, passiveLossDb, ramanOnOffGainDb,
+                                 kRaman, floorDb) {
+    const segmentSpanLossDb = spanLossDb(distanceKm, attenuationDbPerKm) + passiveLossDb;
+    const nfEffective = ramanEffectiveNoiseFigureDb(segmentSpanLossDb, ramanOnOffGainDb, kRaman, floorDb);
+    return [
+      { kind: "amp", gainDb: 0, noiseFigureDb: nfEffective },
+      { kind: "loss", lossDb: segmentSpanLossDb - ramanOnOffGainDb }
+    ];
+  }
+
   return {
     K_ASE_DB,
     dbToLinear,
@@ -87,6 +111,10 @@
     effectiveLengthKm,
     stageOsnrDb,
     combineOsnrDb,
-    walkChainOsnr
+    walkChainOsnr,
+    DEFAULT_RAMAN_K,
+    DEFAULT_RAMAN_NF_FLOOR_DB,
+    ramanEffectiveNoiseFigureDb,
+    buildRamanSpanStages
   };
 });
