@@ -180,6 +180,7 @@
   });
   els.siteCards.addEventListener("click", (e) => {
     if (e.target.dataset.remove !== undefined && e.target.dataset.remove !== "") {
+      if (sites.length <= 1) return; // calculateMultiSpan() requires sites[0] to exist
       sites.splice(Number(e.target.dataset.remove), 1);
       OLS.ui.renderSiteCards(sites);
       calculate();
