@@ -1458,6 +1458,7 @@ Add mode-toggle and site-card event wiring at the bottom, before `reset()` is ca
   });
   els.siteCards.addEventListener("click", (e) => {
     if (e.target.dataset.remove !== undefined && e.target.dataset.remove !== "") {
+      if (sites.length <= 1) return; // calculateMultiSpan() requires sites[0] to exist
       sites.splice(Number(e.target.dataset.remove), 1);
       OLS.ui.renderSiteCards(sites);
       calculate();
@@ -1673,7 +1674,7 @@ Expected: FAIL — `Cannot find module '../recommender.js'`
           description: `Switch fiber to ${fiber.name}` });
       }
     }
-    for (const deltaDbm of [1, 2, -1, -2, -3]) {
+    for (const deltaDbm of [1, 2, -1, -2, -3, -5, -8]) {
       const newLaunchPowerDbm = scenario.launchPowerDbm + deltaDbm;
       if (newLaunchPowerDbm < 0) continue;
       candidates.push({ changedAxes: ["launchPower"],
@@ -1694,7 +1695,7 @@ Expected: FAIL — `Cannot find module '../recommender.js'`
     // can genuinely produce (see Task 6/8's calibration revision note). Without this lever,
     // an overload finding would have no fix path in the modeled catalog even though real
     // engineering practice resolves it trivially.
-    for (const padDb of [2, 4, 6]) {
+    for (const padDb of [2, 4, 6, 8, 10]) {
       candidates.push({ changedAxes: ["attenuatorPad"],
         scenario: { ...scenario, attenuatorPadDb: (scenario.attenuatorPadDb || 0) + padDb },
         description: `Add a ${padDb} dB fixed attenuator pad before the receiver` });
