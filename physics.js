@@ -112,6 +112,31 @@
     return 10 * Math.log10(pMw / nNliMw);
   }
 
+  // Modulation penalty values are engineering-judgment estimates (dataConfidence:
+  // "estimated" in the catalog), not vendor-confirmed -- see spec §4.3.
+  const MODULATION_PENALTY_DB = { QPSK: 0, "8QAM": 2.2, "16QAM": 4.2 };
+
+  function requiredOsnrDb({ boardOsnrRequiredDb, implPenaltyDb, modulation }) {
+    const modPenalty = MODULATION_PENALTY_DB[modulation] ?? 0;
+    return boardOsnrRequiredDb + implPenaltyDb + modPenalty;
+  }
+
+  function verdict({ estimatedOsnrDb, requiredOsnrDb: requiredDb, designMarginDb,
+                      receiverInputDbm, rxSensitivityDbm, rxOverloadDbm }) {
+    const osnrMarginDb = estimatedOsnrDb - requiredDb - designMarginDb;
+    const powerMarginDb = Math.min(
+      receiverInputDbm - rxSensitivityDbm,
+      rxOverloadDbm - receiverInputDbm
+    );
+    const pass = osnrMarginDb >= 0 && powerMarginDb >= 0;
+    return {
+      pass,
+      osnrMarginDb,
+      powerMarginDb,
+      bindingConstraint: osnrMarginDb <= powerMarginDb ? "osnr" : "power"
+    };
+  }
+
   return {
     K_ASE_DB,
     dbToLinear,
@@ -127,6 +152,9 @@
     DEFAULT_RAMAN_NF_FLOOR_DB,
     ramanEffectiveNoiseFigureDb,
     buildRamanSpanStages,
-    nonlinearSnrDb
+    nonlinearSnrDb,
+    MODULATION_PENALTY_DB,
+    requiredOsnrDb,
+    verdict
   };
 });

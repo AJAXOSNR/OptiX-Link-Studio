@@ -124,3 +124,46 @@ test("nonlinearSnrDb: higher kNli (more nonlinear fiber) gives lower SNR", () =>
   const b = physics.nonlinearSnrDb(15, 0.004, 80, 100);
   assert.ok(b < a);
 });
+
+test("requiredOsnrDb adds modulation penalty on top of board OSNR + implementation penalty", () => {
+  const qpsk = physics.requiredOsnrDb({ boardOsnrRequiredDb: 15.2, implPenaltyDb: 2.3, modulation: "QPSK" });
+  const qam16 = physics.requiredOsnrDb({ boardOsnrRequiredDb: 15.2, implPenaltyDb: 2.3, modulation: "16QAM" });
+  assert.ok(Math.abs(qpsk - 17.5) < 1e-9);
+  assert.ok(qam16 > qpsk);
+});
+
+test("verdict: PASS requires both margins non-negative with the full design margin intact", () => {
+  const v = physics.verdict({
+    estimatedOsnrDb: 20, requiredOsnrDb: 15, designMarginDb: 3,
+    receiverInputDbm: -10, rxSensitivityDbm: -18, rxOverloadDbm: 2
+  });
+  assert.equal(v.pass, true);
+  assert.ok(Math.abs(v.osnrMarginDb - 2) < 1e-9); // 20 - 15 - 3
+});
+
+test("verdict: FAILs on thin OSNR margin even if power margin is healthy", () => {
+  const v = physics.verdict({
+    estimatedOsnrDb: 17, requiredOsnrDb: 15, designMarginDb: 3,
+    receiverInputDbm: -10, rxSensitivityDbm: -18, rxOverloadDbm: 2
+  });
+  assert.equal(v.pass, false); // osnrMargin = 17-15-3 = -1
+  assert.equal(v.bindingConstraint, "osnr");
+});
+
+test("verdict: FAILs when receiver power is outside the board's real sensitivity/overload range", () => {
+  const v = physics.verdict({
+    estimatedOsnrDb: 25, requiredOsnrDb: 15, designMarginDb: 3,
+    receiverInputDbm: -20, rxSensitivityDbm: -18, rxOverloadDbm: 2
+  });
+  assert.equal(v.pass, false);
+  assert.equal(v.bindingConstraint, "power");
+});
+
+test("verdict: FAILs on receiver overload (too much power), not just too little", () => {
+  const v = physics.verdict({
+    estimatedOsnrDb: 25, requiredOsnrDb: 15, designMarginDb: 3,
+    receiverInputDbm: 5, rxSensitivityDbm: -18, rxOverloadDbm: 2
+  });
+  assert.equal(v.pass, false);
+  assert.equal(v.bindingConstraint, "power");
+});
