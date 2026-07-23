@@ -3,6 +3,12 @@
   const OLS = window.OLS;
   const els = OLS.els;
 
+  let topologyMode = "unrepeatered";
+  let sites = [
+    { distanceKm: 80, fiberTypeId: "g652", ampGainDb: 17, ampNfDb: 5.5 },
+    { distanceKm: 80, fiberTypeId: "g652", ampGainDb: 17, ampNfDb: 5.5 }
+  ];
+
   function getInputs() {
     return {
       platformId: els.platform.value,
@@ -21,7 +27,7 @@
     };
   }
 
-  function calculate() {
+  function calculateUnrepeatered() {
     const i = getInputs();
     const preset = OLS.catalog.architecturePresets[i.architectureId];
     const fiberLossDb = OLS.physics.spanLossDb(i.distanceKm, i.attenuationDbPerKm);
@@ -70,6 +76,61 @@
     });
   }
 
+  function calculateMultiSpan() {
+    const i = getInputs(); // board/rate/modulation/architecture inputs still apply
+    const preset = OLS.catalog.architecturePresets[i.architectureId];
+
+    const siteInputs = sites.map((s) => {
+      const fiber = OLS.catalog.fiberTypes[s.fiberTypeId];
+      return {
+        distanceKm: s.distanceKm,
+        attenuationDbPerKm: fiber.attenuationRangeDbPerKm[0],
+        passiveLossDb: 1,
+        ramanOnOffGainDb: 0,
+        ampGainDb: s.ampGainDb,
+        ampNfDb: s.ampNfDb
+      };
+    });
+    const totalDistanceKm = sites.reduce((sum, s) => sum + s.distanceKm, 0);
+    const fiberLossDb = siteInputs.reduce((sum, s) => sum + OLS.physics.spanLossDb(s.distanceKm, s.attenuationDbPerKm), 0);
+    const passiveLossDb = siteInputs.reduce((sum, s) => sum + s.passiveLossDb, 0);
+    const designLossDb = fiberLossDb + passiveLossDb + i.designMarginDb;
+
+    const built = OLS.topology.buildMultiSpanChain({ launchPowerDbm: i.launchPowerDbm, sites: siteInputs });
+    const primaryFiber = OLS.catalog.fiberTypes[sites[0].fiberTypeId];
+    const linkResult = OLS.topology.computeLinkOsnr({
+      ...built,
+      kNli: primaryFiber.nonlinearCoeffPerWKm * OLS.catalog.NLI_SCALING_FACTOR,
+      refLengthKm: 100
+    });
+
+    const requiredOsnrDb = OLS.physics.requiredOsnrDb({
+      boardOsnrRequiredDb: i.board.osnrRequiredDb[i.rate],
+      implPenaltyDb: i.board.implPenaltyDb,
+      modulation: i.modulation
+    });
+    const verdict = OLS.physics.verdict({
+      estimatedOsnrDb: linkResult.osnrDb,
+      requiredOsnrDb,
+      designMarginDb: i.designMarginDb,
+      receiverInputDbm: linkResult.receiverInputDbm,
+      rxSensitivityDbm: i.board.rxSensitivityDbm,
+      rxOverloadDbm: i.board.rxOverloadDbm
+    });
+
+    OLS.ui.render({
+      ...i, distanceKm: totalDistanceKm, fiberLossDb, passiveLossDb, designLossDb,
+      osnrDb: linkResult.osnrDb, receiverInputDbm: linkResult.receiverInputDbm,
+      requiredOsnrDb, verdict
+    });
+    OLS.ui.renderSiteCards(sites);
+  }
+
+  function calculate() {
+    if (topologyMode === "unrepeatered") calculateUnrepeatered();
+    else calculateMultiSpan();
+  }
+
   function reset() {
     els.platform.value = "um";
     OLS.ui.populateBoardSelects();
@@ -99,6 +160,40 @@
   els.runBtn.addEventListener("click", calculate);
   els.resetBtn.addEventListener("click", reset);
   els.printBtn.addEventListener("click", () => window.print());
+
+  els.modeUnrepeatered.addEventListener("change", () => {
+    topologyMode = "unrepeatered";
+    els.multiSpanPanel.style.display = "none";
+    calculate();
+  });
+  els.modeMultiSpan.addEventListener("change", () => {
+    topologyMode = "multiSpan";
+    els.multiSpanPanel.style.display = "";
+    OLS.ui.renderSiteCards(sites);
+    calculate();
+  });
+  els.addSiteBtn.addEventListener("click", () => {
+    if (sites.length >= 6) return;
+    sites.push({ distanceKm: 80, fiberTypeId: "g652", ampGainDb: 17, ampNfDb: 5.5 });
+    OLS.ui.renderSiteCards(sites);
+    calculate();
+  });
+  els.siteCards.addEventListener("click", (e) => {
+    if (e.target.dataset.remove !== undefined && e.target.dataset.remove !== "") {
+      sites.splice(Number(e.target.dataset.remove), 1);
+      OLS.ui.renderSiteCards(sites);
+      calculate();
+    }
+  });
+  els.siteCards.addEventListener("input", (e) => {
+    const idx = Number(e.target.dataset.idx);
+    if (Number.isNaN(idx)) return;
+    if (e.target.classList.contains("site-distance")) sites[idx].distanceKm = Number(e.target.value);
+    if (e.target.classList.contains("site-fiber")) sites[idx].fiberTypeId = e.target.value;
+    if (e.target.classList.contains("site-amp-gain")) sites[idx].ampGainDb = Number(e.target.value);
+    if (e.target.classList.contains("site-amp-nf")) sites[idx].ampNfDb = Number(e.target.value);
+    calculate();
+  });
 
   reset();
 })();

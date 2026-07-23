@@ -80,6 +80,15 @@
           </label>
         </div>
 
+        <div class="two-col" style="margin-top:18px">
+          <label><input type="radio" name="topologyMode" id="modeUnrepeatered" checked> Unrepeatered span</label>
+          <label><input type="radio" name="topologyMode" id="modeMultiSpan"> Multi-span</label>
+        </div>
+        <div id="multiSpanPanel" style="display:none">
+          <div id="siteCards"></div>
+          <button class="ghost-button" id="addSiteBtn" type="button">+ Add inline site</button>
+        </div>
+
         <div class="divider"><span>Fiber plant</span></div>
 
         <div class="range-head"><label for="distance">Span distance</label><output id="distanceOut">200 km</output></div>

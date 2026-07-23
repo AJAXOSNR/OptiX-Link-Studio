@@ -57,6 +57,9 @@ select:focus, input:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba
 .range-head output { color: var(--red); font-weight: 800; font-size: 12px; }
 input[type=range] { width: 100%; accent-color: var(--red); margin-top: 9px; }
 .run-button { width: 100%; background: var(--red); border: 0; color: white; padding: 13px 15px; border-radius: 8px; display: flex; justify-content: space-between; margin-top: 25px; font-weight: 800; font-size: 12px; box-shadow: 0 8px 18px rgba(217,39,46,.2); }
+.site-card { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 10px 0; position: relative; }
+.site-card .remove-site { position: absolute; top: 8px; right: 8px; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+.site-card label { margin-top: 8px; }
 .run-button:hover { background: var(--red-dark); transform: translateY(-1px); }
 .results { min-width: 0; }
 .result-header { min-height: 68px; align-items: center; color: white; }

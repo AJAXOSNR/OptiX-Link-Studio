@@ -103,5 +103,27 @@
     els.budgetTable.innerHTML = rows.map((x) => `<div class="budget-row"><span>${x[0]}</span><strong class="${x[2] || ""}">${x[1]}</strong></div>`).join("");
   }
 
-  OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, syncBoardCapabilities, syncArchitectureCapabilities, render, badgeHtml };
+  function renderSiteCards(sites) {
+    els.siteCards.innerHTML = sites.map((site, idx) => `
+      <div class="site-card" data-site-index="${idx}">
+        <button type="button" class="remove-site" data-remove="${idx}">✕</button>
+        <label>Site ${idx + 1} distance
+          <div class="unit-input"><input type="number" class="site-distance" data-idx="${idx}" value="${site.distanceKm}" min="10" max="200" step="5"><span>km</span></div>
+        </label>
+        <label>Fiber type
+          <select class="site-fiber" data-idx="${idx}">
+            ${Object.values(OLS.catalog.fiberTypes).map((f) => `<option value="${f.id}" ${f.id === site.fiberTypeId ? "selected" : ""}>${f.name}</option>`).join("")}
+          </select>
+        </label>
+        <label>Inline amp gain / NF
+          <div class="two-col">
+            <div class="unit-input"><input type="number" class="site-amp-gain" data-idx="${idx}" value="${site.ampGainDb}" min="0" max="30" step="0.5"><span>dB</span></div>
+            <div class="unit-input"><input type="number" class="site-amp-nf" data-idx="${idx}" value="${site.ampNfDb}" min="0" max="10" step="0.1"><span>dB NF</span></div>
+          </div>
+        </label>
+      </div>
+    `).join("");
+  }
+
+  OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, syncBoardCapabilities, syncArchitectureCapabilities, render, renderSiteCards, badgeHtml };
 })();
