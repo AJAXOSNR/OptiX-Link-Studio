@@ -195,7 +195,6 @@
           <article class="decision-card">
             <div class="card-heading"><div><p class="step">SOLUTION VERDICT</p><h3 id="decisionTitle">Assessment pending</h3></div><span class="decision-score" id="decisionScore">—</span></div>
             <p class="decision-copy" id="decisionCopy"></p>
-            <div class="recommendations" id="recommendations"></div>
             <div class="approval-note">
               <span>!</span>
               <p><strong>Procurement gate</strong>This screening model does not replace Huawei’s Ultra-Long-Haul delivery design. Validate measured OTDR loss, Raman safety, pump power and vendor OSNR in NCE/engineering tools.</p>
@@ -204,8 +203,8 @@
         </section>
 
         <section class="alternatives-card">
-          <div class="card-heading"><div><p class="step">BOARD ALTERNATIVES</p><h3>Compare feasible configurations</h3></div><span>Click to apply</span></div>
-          <div class="alternatives" id="alternatives"></div>
+          <div class="card-heading"><div><p class="step">RECOMMENDATIONS</p><h3 id="recommendationsTitle">Feasible configurations</h3></div></div>
+          <div class="alternatives" id="recommendations"></div>
         </section>
       </div>
     </section>
@@ -218,6 +217,7 @@
   <script src="data/catalog.js"></script>
   <script src="physics.js"></script>
   <script src="topology.js"></script>
+  <script src="recommender.js"></script>
   <script src="ui.js"></script>
   <script src="main.js"></script>
 </body>

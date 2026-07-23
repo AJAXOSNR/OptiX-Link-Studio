@@ -103,6 +103,31 @@
     els.budgetTable.innerHTML = rows.map((x) => `<div class="budget-row"><span>${x[0]}</span><strong class="${x[2] || ""}">${x[1]}</strong></div>`).join("");
   }
 
+  function renderRecommendations(results) {
+    // `results === null` means the recommender was never run (comfortable pass, or
+    // multi-span mode's stated scope limit) -- distinct from `results === []`, which
+    // means it ran and genuinely found nothing. Conflating the two would show the
+    // alarming "architecture-level redesign needed" copy on a healthy passing scenario.
+    if (results === null) {
+      els.recommendationsTitle.textContent = "Feasible configurations";
+      els.recommendations.innerHTML = `<p style="font-size:11px;color:var(--muted)">Comfortable margin on the current configuration — no catalog change is needed.</p>`;
+      return;
+    }
+    if (results.length === 0) {
+      els.recommendationsTitle.textContent = "No candidate change closes this link";
+      els.recommendations.innerHTML = `<p style="font-size:11px;color:var(--muted)">No single- or dual-lever change in the modeled catalog closes this link — architecture-level redesign needed.</p>`;
+      return;
+    }
+    els.recommendationsTitle.textContent = "Verified improvements";
+    els.recommendations.innerHTML = results.map((r) => `
+      <div class="alternative">
+        <small>${r.changedAxes.join(" + ").toUpperCase()}</small>
+        <strong>${r.description}</strong>
+        <p>PASS, +${r.deltaMarginDb.toFixed(1)} dB limiting margin</p>
+      </div>
+    `).join("");
+  }
+
   function renderSiteCards(sites) {
     els.siteCards.innerHTML = sites.map((site, idx) => `
       <div class="site-card" data-site-index="${idx}">
@@ -125,5 +150,5 @@
     `).join("");
   }
 
-  OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, syncBoardCapabilities, syncArchitectureCapabilities, render, renderSiteCards, badgeHtml };
+  OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, syncBoardCapabilities, syncArchitectureCapabilities, render, renderRecommendations, renderSiteCards, badgeHtml };
 })();

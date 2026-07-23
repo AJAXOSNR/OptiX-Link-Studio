@@ -65,6 +65,19 @@
       rxOverloadDbm: i.board.rxOverloadDbm
     });
 
+    const minMargin = Math.min(verdict.osnrMarginDb, verdict.powerMarginDb);
+    if (!verdict.pass || minMargin < 1) {
+      const scenarioForRecommender = {
+        platformId: i.platformId, boardId: i.board.id, rate: i.rate, modulation: i.modulation,
+        distanceKm: i.distanceKm, fiberTypeId: i.fiberTypeId, attenuationDbPerKm: i.attenuationDbPerKm,
+        passiveLossDb: i.passiveLossDb, designMarginDb: i.designMarginDb,
+        architectureId: i.architectureId, launchPowerDbm: i.launchPowerDbm, ramanOnOffGainDb: i.ramanOnOffGainDb
+      };
+      OLS.ui.renderRecommendations(OLS.recommender.findImprovements(scenarioForRecommender));
+    } else {
+      OLS.ui.renderRecommendations(null); // comfortable pass -- recommender not run, nothing to fix
+    }
+
     OLS.ui.render({
       ...i,
       fiberLossDb,
@@ -117,6 +130,8 @@
       rxSensitivityDbm: i.board.rxSensitivityDbm,
       rxOverloadDbm: i.board.rxOverloadDbm
     });
+
+    OLS.ui.renderRecommendations(null); // multi-span: recommender not wired up yet, out of scope
 
     OLS.ui.render({
       ...i, distanceKm: totalDistanceKm, fiberLossDb, passiveLossDb, designLossDb,
