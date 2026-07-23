@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Huawei OptiX OSN 9800 optical link engineering simulator">
+  <meta property="og:title" content="OptiX Link Studio">
+  <meta property="og:description" content="Design the span. Defend the decision.">
+  <meta property="og:image" content="/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>OptiX Link Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">OX</span><span>OptiX Link Studio</span></a>
+    <div class="top-actions">
+      <span class="model-tag">Engineering screening model · v1.0</span>
+      <button class="ghost-button" id="resetBtn">Reset scenario</button>
+      <button class="primary-button" id="printBtn">Export brief</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">OPTICAL SOLUTIONS WORKBENCH</p>
+        <h1>Design the span.<br><span>Defend the decision.</span></h1>
+        <p class="hero-copy">Interactive first-pass modelling for Huawei OptiX OSN 9800 coherent links. Compare boards, model terminal amplification and explain the result in business language.</p>
+      </div>
+      <div class="hero-summary">
+        <div><span>Scenario</span><strong id="scenarioTitle">400G · 200 km</strong></div>
+        <div><span>Architecture</span><strong id="architectureTitle">Terminal Raman</strong></div>
+        <div><span>Model confidence</span><strong>Screening</strong></div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="control-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="step">01 / INPUTS</p>
+            <h2>Link configuration</h2>
+          </div>
+          <span class="live-dot">LIVE</span>
+        </div>
+
+        <label>OSN 9800 platform
+          <select id="platform">
+            <option value="u">U32 / U64 / M24</option>
+            <option value="k">K36 Kepler</option>
+          </select>
+        </label>
+
+        <label>Coherent line board
+          <select id="lineBoard"></select>
+          <span class="field-note" id="lineBoardNote"></span>
+        </label>
+
+        <label>Client-side board
+          <select id="clientBoard"></select>
+        </label>
+
+        <div class="two-col">
+          <label>Service rate
+            <select id="rate">
+              <option value="400">400G</option>
+              <option value="200">200G</option>
+              <option value="100">100G</option>
+            </select>
+          </label>
+          <label>Modulation
+            <select id="modulation">
+              <option value="QPSK">QPSK</option>
+              <option value="8QAM">8QAM</option>
+              <option value="16QAM">16QAM</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="divider"><span>Fiber plant</span></div>
+
+        <div class="range-head"><label for="distance">Span distance</label><output id="distanceOut">200 km</output></div>
+        <input id="distance" type="range" min="10" max="450" value="200" step="5">
+
+        <div class="two-col">
+          <label>Fiber type
+            <select id="fiberType">
+              <option value="g652">G.652.D</option>
+              <option value="g655">G.655</option>
+              <option value="ulll">Ultra-low-loss</option>
+            </select>
+          </label>
+          <label>Attenuation
+            <div class="unit-input"><input id="attenuation" type="number" value="0.21" min="0.15" max="0.35" step="0.01"><span>dB/km</span></div>
+          </label>
+        </div>
+
+        <div class="two-col">
+          <label>Splice/connector loss
+            <div class="unit-input"><input id="passiveLoss" type="number" value="3" min="0" max="15" step="0.5"><span>dB</span></div>
+          </label>
+          <label>Design margin
+            <div class="unit-input"><input id="designMargin" type="number" value="3" min="0" max="10" step="0.5"><span>dB</span></div>
+          </label>
+        </div>
+
+        <div class="divider"><span>Optical line system</span></div>
+
+        <label>Amplification architecture
+          <select id="architecture">
+            <option value="raman">HBA + Super Raman + pre-EDFA</option>
+            <option value="hybrid">Booster + standard Raman + pre-EDFA</option>
+            <option value="edfa">Terminal EDFA only</option>
+            <option value="ropa">HBA + Raman + ROPA</option>
+          </select>
+        </label>
+
+        <div class="two-col">
+          <label>Tx launch power
+            <div class="unit-input"><input id="launchPower" type="number" value="19" min="0" max="25" step="0.5"><span>dBm</span></div>
+          </label>
+          <label>Raman on/off gain
+            <div class="unit-input"><input id="ramanGain" type="number" value="16" min="0" max="30" step="0.5"><span>dB</span></div>
+          </label>
+        </div>
+
+        <button class="run-button" id="runBtn"><span>Run engineering model</span><span>→</span></button>
+      </aside>
+
+      <div class="results">
+        <section class="result-header">
+          <div>
+            <p class="step">02 / RESULTS</p>
+            <h2>Engineering assessment</h2>
+          </div>
+          <div class="status-pill" id="statusPill">Calculating</div>
+        </section>
+
+        <section class="topology-card">
+          <div class="topology-title">
+            <div><h3>Unrepeatered bidirectional span</h3><p id="topologySub">400G coherent service · dual fiber</p></div>
+            <span id="spectrumBadge">100 GHz flex-grid</span>
+          </div>
+          <div class="topology">
+            <div class="site">
+              <div class="site-name"><span>A</span><div><strong>Terminal A</strong><small>OSN 9800</small></div></div>
+              <div class="board-stack">
+                <div class="board client"><small>CLIENT</small><strong id="topClientA">TNV2T601</strong></div>
+                <div class="board line"><small>LINE · QPSK</small><strong id="topLineA">TNU2N402PT52</strong></div>
+                <div class="board amp"><small>AMPLIFICATION</small><strong id="topAmpA">HBA + RAU2</strong></div>
+              </div>
+            </div>
+            <div class="fiber">
+              <div class="fiber-direction"><span>Tx A → B</span><div class="laser-line"><i></i></div></div>
+              <div class="distance-chip" id="distanceChip">200 km · G.652.D</div>
+              <div class="fiber-direction reverse"><span>Tx B → A</span><div class="laser-line"><i></i></div></div>
+            </div>
+            <div class="site right">
+              <div class="site-name"><span>B</span><div><strong>Terminal B</strong><small>OSN 9800</small></div></div>
+              <div class="board-stack">
+                <div class="board client"><small>CLIENT</small><strong id="topClientB">TNV2T601</strong></div>
+                <div class="board line"><small>LINE · QPSK</small><strong id="topLineB">TNU2N402PT52</strong></div>
+                <div class="board amp"><small>AMPLIFICATION</small><strong id="topAmpB">HBA + RAU2</strong></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="metrics">
+          <article><div class="metric-icon loss">↘</div><p>Design span loss</p><strong id="lossMetric">—</strong><small id="lossDetail">Fiber + passive + margin</small></article>
+          <article><div class="metric-icon osnr">◌</div><p>Estimated OSNR</p><strong id="osnrMetric">—</strong><small id="osnrDetail">0.1 nm reference bandwidth</small></article>
+          <article><div class="metric-icon margin">△</div><p>Net system margin</p><strong id="marginMetric">—</strong><small id="marginDetail">After engineering penalties</small></article>
+          <article><div class="metric-icon rx">◎</div><p>Receiver input</p><strong id="rxMetric">—</strong><small id="rxDetail">Per coherent superchannel</small></article>
+        </section>
+
+        <section class="analysis-grid">
+          <article class="budget-card">
+            <div class="card-heading"><div><p class="step">POWER & OSNR</p><h3>Link budget waterfall</h3></div><button class="icon-button" title="Model information">i</button></div>
+            <div class="waterfall" id="waterfall"></div>
+            <div class="budget-table" id="budgetTable"></div>
+          </article>
+
+          <article class="decision-card">
+            <div class="card-heading"><div><p class="step">SOLUTION VERDICT</p><h3 id="decisionTitle">Assessment pending</h3></div><span class="decision-score" id="decisionScore">—</span></div>
+            <p class="decision-copy" id="decisionCopy"></p>
+            <div class="recommendations" id="recommendations"></div>
+            <div class="approval-note">
+              <span>!</span>
+              <p><strong>Procurement gate</strong>This screening model does not replace Huawei’s Ultra-Long-Haul delivery design. Validate measured OTDR loss, Raman safety, pump power and vendor OSNR in NCE/engineering tools.</p>
+            </div>
+          </article>
+        </section>
+
+        <section class="alternatives-card">
+          <div class="card-heading"><div><p class="step">BOARD ALTERNATIVES</p><h3>Compare feasible configurations</h3></div><span>Click to apply</span></div>
+          <div class="alternatives" id="alternatives"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>OptiX Link Studio · Optical engineering screening</span>
+    <span>Assumptions are editable · Results are indicative · Vendor approval required</span>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
