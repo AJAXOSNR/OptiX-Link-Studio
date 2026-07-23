@@ -1,0 +1,9 @@
+{
+  "name": "optix-link-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Dev-only test scaffold. The shipped app is plain HTML/CSS/JS with zero dependencies.",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
