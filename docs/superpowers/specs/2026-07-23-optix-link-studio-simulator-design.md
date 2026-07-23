@@ -60,7 +60,9 @@ All files attach to one global namespace object, `window.OLS`, e.g. `OLS.catalog
 platform: {
   id, name,
   lines: [{ id, name, rates: [...], formats: [...], osnrRequired: {rate: dB},
-            implPenaltyDb, note, dataConfidence: "published" | "estimated" }],
+            implPenaltyDb, note,
+            rxSensitivityDbm, rxOverloadDbm,   // real per-board receiver operating range
+            dataConfidence: "published" | "estimated" }],
   clients: [{ id, name, dataConfidence }]
 }
 ampModule: { id, name, family: "booster"|"raman"|"preamp"|"ropa",
@@ -68,6 +70,10 @@ ampModule: { id, name, family: "booster"|"raman"|"preamp"|"ropa",
 fiberType: { id, name, attenuationRange: [min,max], dispersionPsNmKm,
              effectiveAreaUm2, nonlinearCoeffPerWKm, dataConfidence }
 ```
+
+`rxSensitivityDbm` (minimum usable input power) and `rxOverloadDbm` (maximum before
+saturation/damage) are real coherent-receiver datasheet specs — they drive the loss-limit
+check in §7, replacing the earlier flat "max loss per architecture" idea.
 
 ### 4.2 Breadth
 
@@ -120,31 +126,52 @@ before being trusted.
 Unchanged in spirit from today: `operatingLoss = Σ(span fiber loss) + Σ(passive/splice loss)`,
 `designLoss = operatingLoss + designMargin`. In multi-span mode this sums across all sites.
 
-### 6.2 OSNR via cascaded noise figure (replaces the "architecture score" fudge)
+### 6.2 OSNR via per-stage reciprocal budgeting (replaces the "architecture score" fudge)
 
-Per-stage cascade using the Friis noise-figure formula (linear domain):
+**Revision note:** an earlier draft of this section used a raw Friis noise-figure cascade
+plus a separate loss subtraction (`P_launch - TotalLoss - NF_total + 58`). On review this
+double-counts span loss if `NF_total` already folds loss in via the passive-element
+convention (`NF(dB) = Loss(dB)` for a lossy passive stage) — and if it doesn't, the formula
+is simply incomplete. Replaced with the standard method actually used for budgeting OSNR
+across a chain of *dissimilar* stages (which is what booster → Raman-assisted span → preamp
+is — not a run of identical repeated spans):
+
+For every stage `i` in the physical chain (booster, Raman-assisted span, preamp, or
+per-site inline amp), compute its own local contribution from its own local input power and
+its own noise figure:
 
 ```
-F_total = F1 + (F2-1)/G1 + (F3-1)/(G1*G2) + ...
+P_in,i(dBm)  = launch power arriving at that stage (after all preceding gains/losses)
+OSNR_i(dB)   = P_in,i(dBm) - NF_i(dB) + K_ASE
 ```
 
-where each stage (booster, Raman-assisted span, preamp, or per-site inline amp) contributes
-its own gain `G_i` and noise figure `F_i`. Final OSNR (dB, 0.1 nm reference bandwidth):
+`K_ASE` (≈58 dB) is the standard ASE reference constant, `-10*log10(h·ν·Δν_ref)` at 1550 nm.
+Its exact value depends on reference-bandwidth convention (0.1 nm vs. 12.5 GHz aren't
+exactly equal) and single- vs. dual-polarization ASE reference — it is computed and
+documented in code from first principles, not hardcoded from memory.
+
+Once injected, a stage's noise is amplified/attenuated identically to the signal by every
+later element in the chain, so its *relative* contribution to the final OSNR is fixed at
+the moment it's injected. That's why combination across stages is a simple reciprocal sum,
+not a further cascade:
 
 ```
-OSNR_dB = P_launch(dBm) - TotalLoss(dB) - NF_total(dB) + 58 - 10*log10(1)
+1 / OSNR_total(linear) = Σ_i  1 / OSNR_i(linear)
 ```
 
-`58 dB` is the standard ASE reference constant (`-10*log10(h·ν·Δν_ref)` at 1550 nm, 0.1 nm /
-12.5 GHz reference bandwidth) used throughout optical-networking texts — documented as such
-in code, not a magic number.
+This is the standard multi-amplifier OSNR-budgeting method used in optical transmission
+engineering, and it is unambiguous — no loss term appears twice.
 
-**Distributed Raman:** modeled as an effective noise-figure reduction on the span it
-protects: `NF_effective_dB = NF_passive_span_reference_dB - k_raman * ramanOnOffGainDb`,
+**Distributed Raman:** modeled as its own stage spanning the fiber segment it protects, with
+an effective noise figure `NF_effective_dB = SpanLossDb - k_raman * ramanOnOffGainDb`,
 floored at a documented minimum (e.g. -1 dB) so it can never imply unphysical noiseless
-amplification. `k_raman` and the floor are cited modeling assumptions from Raman-amplifier
-literature, explicitly labeled as a simplification in both code comments and the
-Engineering-detail UI.
+amplification. `SpanLossDb` is that segment's own fiber+passive loss (i.e., without Raman,
+this stage's NF equals its loss — a purely passive span's degradation); Raman buys back
+noise figure roughly in proportion to its on/off gain, per the cited Raman-amplifier
+literature. `k_raman` and the floor are cited modeling assumptions, explicitly labeled as a
+simplification in both code comments and the Engineering-detail UI. `P_in,i` for this stage
+is computed the same way as any other stage — the launch power arriving at the start of
+that span segment.
 
 ### 6.3 Nonlinear penalty (simplified GN-model-style term — explicit scope boundary)
 
@@ -152,20 +179,39 @@ The full closed-form GN-model requires channel bandwidth, channel spacing, and f
 channel count, none of which this tool currently models. Rather than implement a partial
 version of that formula and risk presenting wrong precision as vendor-grade, this uses a
 scoped-down term that preserves the physically important behaviors the current heuristic
-gets wrong:
+gets wrong.
+
+**Revision note:** an earlier draft expressed the nonlinear penalty as a dB value directly
+proportional to `P^3`. Re-derived on review: nonlinear noise *power* scales as `P^3` (the
+correct, standard GN-model result), but SNR is signal/noise = `P / P^3 = 1/P^2` — so the
+resulting nonlinear SNR degrades as **P⁻², not P⁻³**. Getting this exponent wrong would
+silently break the single most important qualitative signature the GN-model is known for:
+the existence of an optimum launch power (ASE-limited below it, nonlinear-limited above
+it). Fixed by defining the nonlinear *noise power* explicitly (∝P³) and deriving an SNR
+from it, then folding that SNR into the same reciprocal-sum budget as §6.2 — exactly how
+real system-margin calculations combine ASE and nonlinear noise:
 
 ```
-L_eff_km  = (1 - 10^(-α*L/10)) / (α * ln(10)/10)      // effective nonlinear length
-NLI_dB_per_span ≈ k_NLI(fiberType) * P_launch_mW^3 * L_eff_km / L_ref_km
-TotalNLI_dB = Σ over spans (incoherent power sum, not simple addition of dB)
+L_eff_km          = (1 - 10^(-α*L/10)) / (α * ln(10)/10)          // standard effective length
+N_NLI,i           = k_NLI(fiberType) * P_launch_mW^3 * L_eff_km / L_ref_km   // noise power, ∝ P^3
+SNR_NLI,i(linear) = P_launch_mW / N_NLI,i                                    // ⇒ scales as 1/P^2
 ```
 
-`k_NLI` is derived per fiber type from its published nonlinear coefficient (γ) and
-effective area. This is **explicitly labeled in the UI** ("planning-grade nonlinear
-approximation — not a validated GN-model simulation") rather than presented as the full
-model. It correctly captures: cubic launch-power scaling, per-fiber-type dependence, and
-— the key gap in today's app — **incoherent accumulation across multiple spans**, so a
-4×100 km multi-span link is correctly penalized more than a single 400 km span.
+`k_NLI` is derived per fiber type from its published nonlinear coefficient (γ, folded in as
+γ²) and effective area, calibrated against a reference span length `L_ref_km` so it can be
+reasonably estimated without needing full symbol-rate/channel-spacing/channel-count inputs
+(explicitly out of scope — see below). `SNR_NLI,i` joins the same total budget as §6.2:
+
+```
+1 / OSNR_total(linear) = Σ_i 1/OSNR_ASE,i(linear)  +  Σ_spans 1/SNR_NLI,span(linear)
+```
+
+This is **explicitly labeled in the UI** ("planning-grade nonlinear approximation — not a
+validated GN-model simulation") rather than presented as the full model. It correctly
+captures: the P⁻² nonlinear SNR degradation law (and hence a real optimum-launch-power
+behavior), per-fiber-type dependence, and — the key gap in today's app — **incoherent
+accumulation across multiple spans** via the same reciprocal sum, so a 4×100 km multi-span
+link is correctly penalized more than a single 400 km span.
 
 ### 6.4 Required OSNR
 Per-board, per-rate published/estimated OSNR requirement (from catalog) plus modulation
@@ -174,16 +220,27 @@ from the expanded catalog instead of a single flat table.
 
 ## 7. Binary decision
 
+**Revision note:** the earlier draft defined the loss-limit check as `archMaxLoss -
+designLoss`, borrowing a flat "max loss" constant from the old flattened-architecture-preset
+model. That constant has no home once amplification is decomposed into a real stage chain
+(§6) — there's no single number left to check against. Replaced with the physically real
+constraint: the **receiver's actual sensitivity/overload input-power range**, a genuine
+per-board catalog spec (`rxSensitivityDbm` / `rxOverloadDbm`, §4.1), not a modeled constant.
+
 ```
-osnrMargin  = estimatedOsnr - requiredOsnr - designMargin
-lossMargin  = archMaxLoss   - designLoss                 (or, multi-span: per-site headroom)
-PASS  iff  osnrMargin >= 0  AND  lossMargin >= 0
+receiverInputDbm = P_launch - Σ(all losses) + Σ(all stage gains, incl. Raman/preamp)
+powerMargin      = min(receiverInputDbm - rxSensitivityDbm,
+                        rxOverloadDbm    - receiverInputDbm)
+osnrMargin       = estimatedOsnr - requiredOsnr - designMargin      // estimatedOsnr from §6.2/6.3
+PASS  iff  osnrMargin >= 0  AND  powerMargin >= 0
 FAIL  otherwise
 ```
 
 No third state. The UI shows which of the two is binding (kept from today's "Limited by
 span-loss / Limited by OSNR" note, now authoritative rather than cosmetic, since it's
-derived from the same two numbers driving the verdict).
+derived from the same two numbers driving the verdict) — and this version ties "loss-
+limited" to the same receiver-input metric the UI already surfaces today, sourced from real
+per-board specs rather than an architecture-preset constant.
 
 ## 8. Recommendation engine
 
