@@ -102,3 +102,25 @@ test("Raman-assisted span through walkChainOsnr beats an unassisted span of the 
   const b = physics.walkChainOsnr(19, withoutRaman);
   assert.ok(a.osnrDb > b.osnrDb);
 });
+
+test("nonlinearSnrDb degrades as P^-2 (the corrected exponent), not P^-3", () => {
+  const kNli = 0.002, leff = 80, lref = 100;
+  const snrAt10dBm = physics.nonlinearSnrDb(10, kNli, leff, lref);
+  const snrAt13dBm = physics.nonlinearSnrDb(13, kNli, leff, lref); // +3 dB launch power
+  // SNR = P/(k*P^3) = 1/(k*P^2) -> a +3dB (2x linear) power increase should drop SNR by
+  // ~2*3.01 = ~6.02 dB (P^-2), NOT ~3*3.01 = ~9.03 dB (the wrong P^-3 the design review caught).
+  const drop = snrAt10dBm - snrAt13dBm;
+  assert.ok(Math.abs(drop - 6.02) < 0.05, `expected ~6.02 dB drop (P^-2 law), got ${drop}`);
+});
+
+test("nonlinearSnrDb: longer effective length gives lower (worse) SNR", () => {
+  const a = physics.nonlinearSnrDb(15, 0.002, 40, 100);
+  const b = physics.nonlinearSnrDb(15, 0.002, 80, 100);
+  assert.ok(b < a);
+});
+
+test("nonlinearSnrDb: higher kNli (more nonlinear fiber) gives lower SNR", () => {
+  const a = physics.nonlinearSnrDb(15, 0.001, 80, 100);
+  const b = physics.nonlinearSnrDb(15, 0.004, 80, 100);
+  assert.ok(b < a);
+});

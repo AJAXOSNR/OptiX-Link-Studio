@@ -101,6 +101,17 @@
     ];
   }
 
+  // Nonlinear noise POWER scales as P^3 (standard GN-model result). SNR = signal/noise =
+  // P / (k*P^3) = 1/(k*P^2) -- an earlier draft of this spec wrote the penalty directly as
+  // dB-proportional-to-P^3, which silently breaks the launch-power-optimum behavior the
+  // model exists to reproduce. Fixed by deriving SNR from noise power explicitly. See
+  // spec §6.3 "Revision note".
+  function nonlinearSnrDb(launchPowerDbm, kNli, effLengthKm, refLengthKm) {
+    const pMw = dbmToMw(launchPowerDbm);
+    const nNliMw = kNli * Math.pow(pMw, 3) * effLengthKm / refLengthKm;
+    return 10 * Math.log10(pMw / nNliMw);
+  }
+
   return {
     K_ASE_DB,
     dbToLinear,
@@ -115,6 +126,7 @@
     DEFAULT_RAMAN_K,
     DEFAULT_RAMAN_NF_FLOOR_DB,
     ramanEffectiveNoiseFigureDb,
-    buildRamanSpanStages
+    buildRamanSpanStages,
+    nonlinearSnrDb
   };
 });
