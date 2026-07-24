@@ -127,14 +127,19 @@
 
         <div class="divider"><span>Optical line system</span></div>
 
-        <label>Amplification architecture
-          <select id="architecture">
-            <option value="raman">HBA + Super Raman + pre-EDFA</option>
-            <option value="hybrid">Booster + standard Raman + pre-EDFA</option>
-            <option value="edfa">Terminal EDFA only</option>
-            <option value="ropa">HBA + Raman + ROPA</option>
-          </select>
+        <label>Booster module (Tx side)
+          <select id="boosterModule"></select>
+          <span class="field-note" id="boosterModuleNote"></span>
         </label>
+        <div class="unit-input"><input id="boosterGain" type="number" value="18" min="0" max="35" step="0.5"><span>dB</span></div>
+
+        <label>Preamp / line module (Rx side)
+          <select id="preampModule"></select>
+          <span class="field-note" id="preampModuleNote"></span>
+        </label>
+        <div class="unit-input"><input id="preampGain" type="number" value="22" min="0" max="35" step="0.5"><span>dB</span></div>
+
+        <label><input type="checkbox" id="ramanEnabled"> Raman-assisted (backward pump into previous span)</label>
 
         <div class="two-col">
           <label>Tx launch power

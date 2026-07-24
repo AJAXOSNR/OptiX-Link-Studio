@@ -46,13 +46,38 @@
     return board.pdlFieldOptions[els.pdlTier.value];
   }
 
-  function syncArchitectureCapabilities() {
-    const preset = OLS.catalog.architecturePresets[els.architecture.value];
-    els.ramanGain.disabled = !preset.ramanAdjustable;
-    if (!preset.ramanAdjustable) {
+  function populateAmplifierSelects() {
+    const platform = OLS.catalog.platforms[els.platform.value];
+    const options = platform.amplifierModules.map((m) => `<option value="${m.id}">${m.name}</option>`).join("");
+    els.boosterModule.innerHTML = options;
+    els.preampModule.innerHTML = options;
+  }
+
+  function selectedAmplifierModule(selectEl) {
+    const platform = OLS.catalog.platforms[els.platform.value];
+    return platform.amplifierModules.find((m) => m.id === selectEl.value);
+  }
+
+  function syncAmplifierCapabilities() {
+    const booster = selectedAmplifierModule(els.boosterModule);
+    els.boosterModuleNote.textContent =
+      `${booster.note} (gain ${booster.gainRangeDb[0]}-${booster.gainRangeDb[1]} dB, NF ${booster.nfDb} dB, ${booster.dataConfidence})`;
+    els.boosterGain.min = String(booster.gainRangeDb[0]);
+    els.boosterGain.max = String(booster.gainRangeDb[1]);
+    els.boosterGain.value = String(booster.defaultGainDb);
+
+    const preamp = selectedAmplifierModule(els.preampModule);
+    els.preampModuleNote.textContent =
+      `${preamp.note} (gain ${preamp.gainRangeDb[0]}-${preamp.gainRangeDb[1]} dB, NF ${preamp.nfDb} dB, ${preamp.dataConfidence})`;
+    els.preampGain.min = String(preamp.gainRangeDb[0]);
+    els.preampGain.max = String(preamp.gainRangeDb[1]);
+    els.preampGain.value = String(preamp.defaultGainDb);
+
+    els.ramanGain.disabled = !els.ramanEnabled.checked;
+    if (!els.ramanEnabled.checked) {
       els.ramanGain.value = "0";
     } else if (Number(els.ramanGain.value) === 0) {
-      els.ramanGain.value = String(preset.defaultRamanOnOffGainDb);
+      els.ramanGain.value = "16";
     }
   }
 
@@ -71,7 +96,8 @@
     els.statusPill.className = `status-pill ${r.verdict.pass ? "pass" : "fail"}`;
     els.statusPill.textContent = statusText;
     els.scenarioTitle.textContent = `${r.rate}G · ${r.distanceKm} km`;
-    els.architectureTitle.textContent = OLS.catalog.architecturePresets[r.architectureId].name;
+    const architectureSummary = `${r.boosterModule.name} + ${r.preampModule.name}${r.ramanEnabled ? " + Raman" : ""}`;
+    els.architectureTitle.textContent = architectureSummary;
     els.distanceOut.value = `${r.distanceKm} km`;
     els.topologySub.textContent = `${r.rate}G ${r.modulation} coherent service · dual fiber`;
     els.topologyHeading.textContent = r.topologyMode === "multiSpan"
@@ -80,7 +106,7 @@
     els.distanceChip.textContent = `${r.distanceKm} km · ${els.fiberType.options[els.fiberType.selectedIndex].text}`;
     for (const id of ["topLineA", "topLineB"]) els[id].textContent = r.board.name;
     for (const id of ["topClientA", "topClientB"]) els[id].textContent = r.client.name;
-    for (const id of ["topAmpA", "topAmpB"]) els[id].textContent = OLS.catalog.architecturePresets[r.architectureId].name;
+    for (const id of ["topAmpA", "topAmpB"]) els[id].textContent = architectureSummary;
 
     els.lossMetric.textContent = `${r.designLossDb.toFixed(1)} dB`;
     els.lossDetail.textContent = `${r.fiberLossDb.toFixed(1)} fiber + ${r.passiveLossDb.toFixed(1)} passive + ${r.designMarginDb.toFixed(1)} margin`;
@@ -100,13 +126,13 @@
 
     els.spectrumBadge.textContent = r.rate === 400 && r.modulation === "QPSK" ? "100 GHz flex-grid" : r.rate >= 400 ? "Flex-grid" : "50 GHz grid";
 
-    const preset = OLS.catalog.architecturePresets[r.architectureId];
-    const effectiveRamanGain = preset.ramanAdjustable ? r.ramanOnOffGainDb : 0;
+    const effectiveRamanGain = r.ramanEnabled ? r.ramanOnOffGainDb : 0;
     const steps = [
       { label: "Launch", value: r.launchPowerDbm, type: "gain" },
+      { label: "Booster gain", value: r.boosterGainDb, type: "gain" },
       { label: "Fiber + passive loss", value: -(r.fiberLossDb + r.passiveLossDb), type: "loss" },
       { label: "Raman gain", value: effectiveRamanGain, type: "gain" },
-      { label: "Preamp gain", value: preset.preampGainDb, type: "gain" },
+      { label: "Preamp gain", value: r.preampGainDb, type: "gain" },
       { label: "Receiver", value: r.receiverInputDbm, type: r.receiverInputDbm > r.board.rxSensitivityDbm ? "gain" : "loss" }
     ];
     const max = Math.max(...steps.map((s) => Math.abs(s.value)), 1);
@@ -199,5 +225,5 @@
     `).join("");
   }
 
-  OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, selectedPdlDb, syncBoardCapabilities, syncArchitectureCapabilities, render, renderRecommendations, renderSiteCards, badgeHtml, setView };
+  OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, selectedPdlDb, syncBoardCapabilities, populateAmplifierSelects, selectedAmplifierModule, syncAmplifierCapabilities, render, renderRecommendations, renderSiteCards, badgeHtml, setView };
 })();

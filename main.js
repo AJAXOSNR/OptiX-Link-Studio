@@ -25,7 +25,7 @@
   ];
 
   function getInputs() {
-    ["distance", "attenuation", "passiveLoss", "designMargin", "launchPower", "ramanGain"]
+    ["distance", "attenuation", "passiveLoss", "designMargin", "launchPower", "ramanGain", "boosterGain", "preampGain"]
       .forEach((id) => clampWithWarning(els[id]));
     return {
       platformId: els.platform.value,
@@ -38,7 +38,11 @@
       attenuationDbPerKm: Number(els.attenuation.value),
       passiveLossDb: Number(els.passiveLoss.value),
       designMarginDb: Number(els.designMargin.value),
-      architectureId: els.architecture.value,
+      boosterModule: OLS.ui.selectedAmplifierModule(els.boosterModule),
+      boosterGainDb: Number(els.boosterGain.value),
+      preampModule: OLS.ui.selectedAmplifierModule(els.preampModule),
+      preampGainDb: Number(els.preampGain.value),
+      ramanEnabled: els.ramanEnabled.checked,
       launchPowerDbm: Number(els.launchPower.value),
       ramanOnOffGainDb: Number(els.ramanGain.value),
       pdlDb: OLS.ui.selectedPdlDb()
@@ -47,7 +51,6 @@
 
   function calculateUnrepeatered() {
     const i = getInputs();
-    const preset = OLS.catalog.architecturePresets[i.architectureId];
     const fiberLossDb = OLS.physics.spanLossDb(i.distanceKm, i.attenuationDbPerKm);
     const designLossDb = fiberLossDb + i.passiveLossDb + i.designMarginDb;
 
@@ -56,9 +59,14 @@
       distanceKm: i.distanceKm,
       attenuationDbPerKm: i.attenuationDbPerKm,
       passiveLossDb: i.passiveLossDb,
-      ramanOnOffGainDb: preset.ramanAdjustable ? i.ramanOnOffGainDb : 0,
-      preampGainDb: preset.preampGainDb,
-      preampNfDb: preset.preampNfDb
+      ramanOnOffGainDb: i.ramanEnabled ? i.ramanOnOffGainDb : 0,
+      preampGainDb: i.preampGainDb,
+      preampNfDb: i.preampModule.nfDb,
+      boosterGainDb: i.boosterGainDb,
+      boosterNfDb: i.boosterModule.nfDb,
+      boosterLabel: i.boosterModule.name,
+      preampLabel: i.preampModule.name,
+      fiberLabel: `${i.distanceKm} km ${els.fiberType.options[els.fiberType.selectedIndex].text}`
     });
 
     const fiber = OLS.catalog.fiberTypes[i.fiberTypeId];
@@ -91,7 +99,10 @@
         platformId: i.platformId, boardId: i.board.id, rate: i.rate, modulation: i.modulation,
         distanceKm: i.distanceKm, fiberTypeId: i.fiberTypeId, attenuationDbPerKm: i.attenuationDbPerKm,
         passiveLossDb: i.passiveLossDb, designMarginDb: i.designMarginDb,
-        architectureId: i.architectureId, launchPowerDbm: i.launchPowerDbm, ramanOnOffGainDb: i.ramanOnOffGainDb,
+        launchPowerDbm: i.launchPowerDbm, ramanOnOffGainDb: i.ramanOnOffGainDb,
+        boosterModuleId: i.boosterModule.id, boosterGainDb: i.boosterGainDb,
+        preampModuleId: i.preampModule.id, preampGainDb: i.preampGainDb,
+        ramanEnabled: i.ramanEnabled,
         pdlDb: i.pdlDb
       };
       const recommendations = OLS.recommender.findImprovements(scenarioForRecommender);
@@ -186,8 +197,11 @@
     els.attenuation.value = "0.21";
     els.passiveLoss.value = "3";
     els.designMargin.value = "3";
-    els.architecture.value = "raman";
-    OLS.ui.syncArchitectureCapabilities();
+    OLS.ui.populateAmplifierSelects();
+    els.boosterModule.value = "oacu21s";
+    els.preampModule.value = "oacu32s";
+    els.ramanEnabled.checked = true;
+    OLS.ui.syncAmplifierCapabilities();
     els.launchPower.value = "19";
     calculate();
   }
@@ -197,9 +211,11 @@
   els.rate.addEventListener("change", calculate);
   els.modulation.addEventListener("change", calculate);
   els.distance.addEventListener("input", () => { els.distanceOut.value = `${els.distance.value} km`; calculate(); });
-  els.architecture.addEventListener("change", () => { OLS.ui.syncArchitectureCapabilities(); calculate(); });
+  els.boosterModule.addEventListener("change", () => { OLS.ui.syncAmplifierCapabilities(); calculate(); });
+  els.preampModule.addEventListener("change", () => { OLS.ui.syncAmplifierCapabilities(); calculate(); });
+  els.ramanEnabled.addEventListener("change", () => { OLS.ui.syncAmplifierCapabilities(); calculate(); });
   els.pdlTier.addEventListener("change", calculate);
-  ["clientBoard", "fiberType", "attenuation", "passiveLoss", "designMargin", "launchPower", "ramanGain"]
+  ["clientBoard", "fiberType", "attenuation", "passiveLoss", "designMargin", "launchPower", "ramanGain", "boosterGain", "preampGain"]
     .forEach((id) => els[id].addEventListener("input", calculate));
   els.runBtn.addEventListener("click", calculate);
   els.resetBtn.addEventListener("click", reset);
