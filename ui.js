@@ -105,16 +105,27 @@
       flowArrow(),
       flowNode(`LINE TX &middot; ${r.modulation}`, r.board.name, "line"),
       flowArrow(),
-      flowNode("BOOSTER", r.boosterModule.name, "amp"),
-      flowArrow(r.ramanEnabled ? "RAMAN" : null),
-      flowNode("FIBER", `${r.distanceKm} km`),
-      flowArrow(),
-      flowNode("PREAMP/LINE", r.preampModule.name, "amp"),
+      flowNode("BOOSTER", r.boosterModule.name, "amp")
+    ];
+    if (r.topologyMode === "multiSpan") {
+      r.sitesForDiagram.forEach((site, idx) => {
+        nodes.push(flowArrow(site.ramanEnabled ? "RAMAN" : null));
+        nodes.push(flowNode(`FIBER ${idx + 1}`, `${site.distanceKm} km`));
+        nodes.push(flowArrow());
+        nodes.push(flowNode(`SITE ${idx + 1} AMP`, site.ampModuleName, "amp"));
+      });
+    } else {
+      nodes.push(flowArrow(r.ramanEnabled ? "RAMAN" : null));
+      nodes.push(flowNode("FIBER", `${r.distanceKm} km`));
+      nodes.push(flowArrow());
+      nodes.push(flowNode("PREAMP/LINE", r.preampModule.name, "amp"));
+    }
+    nodes.push(
       flowArrow(),
       flowNode(`LINE RX &middot; ${r.modulation}`, r.board.name, "line"),
       flowArrow(),
       flowNode("CLIENT RX", r.client.name)
-    ];
+    );
     els.signalFlow.innerHTML = `<div class="signal-flow-row">${nodes.join("")}</div>`;
   }
 
