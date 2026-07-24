@@ -36,6 +36,14 @@
     if (!board.formats.includes(els.modulation.value)) {
       els.modulation.value = board.formats[0];
     }
+    els.pdlTier.value = board.defaultPdlTier;
+    els.pdlToleranceNote.textContent =
+      `Board PDL tolerance ~${board.pdlToleranceDb} dB (estimated, informational -- not gated)`;
+  }
+
+  function selectedPdlDb() {
+    const board = selectedLineBoard();
+    return board.pdlFieldOptions[els.pdlTier.value];
   }
 
   function syncArchitectureCapabilities() {
@@ -105,10 +113,12 @@
     els.waterfall.innerHTML = steps.map((s) => `<div class="waterfall-item ${s.type}"><div class="waterfall-bar" style="height:${Math.max(5, Math.abs(s.value) / max * 95)}px"></div><span>${s.label}<br><b>${s.value > 0 ? "+" : ""}${s.value.toFixed(1)}</b></span></div>`).join("");
 
     const operatingLossDb = r.fiberLossDb + r.passiveLossDb;
+    const pdlPenaltyDb = OLS.physics.pdlPenaltyDb(r.pdlDb);
     const rows = [
       ["Raw operating loss", `${operatingLossDb.toFixed(1)} dB`],
       ["Raman on/off gain", `+${effectiveRamanGain.toFixed(1)} dB`, "positive"],
       ["Estimated OSNR", `${r.osnrDb.toFixed(1)} dB`],
+      ["Assumed field PDL", `${r.pdlDb.toFixed(2)} dB -> +${pdlPenaltyDb.toFixed(2)} dB required-OSNR penalty`],
       ["Board OSNR + implementation", `${r.requiredOsnrDb.toFixed(1)} dB`],
       ["OSNR margin (design margin applied)", `${r.verdict.osnrMarginDb >= 0 ? "+" : ""}${r.verdict.osnrMarginDb.toFixed(1)} dB`, r.verdict.osnrMarginDb >= 0 ? "positive" : "negative"],
       ["Receiver power margin", `${r.verdict.powerMarginDb >= 0 ? "+" : ""}${r.verdict.powerMarginDb.toFixed(1)} dB`, r.verdict.powerMarginDb >= 0 ? "positive" : "negative"]
@@ -189,5 +199,5 @@
     `).join("");
   }
 
-  OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, syncBoardCapabilities, syncArchitectureCapabilities, render, renderRecommendations, renderSiteCards, badgeHtml, setView };
+  OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, selectedPdlDb, syncBoardCapabilities, syncArchitectureCapabilities, render, renderRecommendations, renderSiteCards, badgeHtml, setView };
 })();

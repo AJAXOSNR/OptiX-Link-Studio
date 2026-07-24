@@ -45,7 +45,8 @@
     const requiredOsnrDb = physics.requiredOsnrDb({
       boardOsnrRequiredDb: board.osnrRequiredDb[scenario.rate],
       implPenaltyDb: board.implPenaltyDb,
-      modulation: scenario.modulation
+      modulation: scenario.modulation,
+      pdlDb: scenario.pdlDb || 0
     });
     // A fixed attenuator pad before the receiver reduces receiver input power without
     // touching OSNR (a passive pad attenuates signal and already-injected ASE noise

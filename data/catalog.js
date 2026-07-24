@@ -14,6 +14,15 @@
   // per-board OSNR/NF/gain/sensitivity numbers -- see the research note in the implementation
   // plan (Task 6) and spec §4.3. Every such numeric field is "estimated".
 
+  // PDL fields (checked 2026-07-24): pdlFieldOptions are assumed *field* PDL (fiber plant +
+  // connectors + WSS/ROADM passes) -- a topology property, not a board property, which is why
+  // the three tiers are uniform across every board. defaultPdlTier and pdlToleranceDb (the
+  // board's own rated ceiling) are the actual per-board engineering judgment calls: newer/
+  // simpler-format boards default to "clean" (typically deployed on better-engineered express
+  // paths), everything else defaults to "typical" so as not to assume a best-case plant with
+  // no basis. pdlToleranceDb is informational only right now -- verdict() does not gate on it.
+  const PDL_FIELD_OPTIONS = { clean: 0.75, typical: 2.0, degraded: 4.0 };
+
   const platforms = {
     um: {
       id: "um", name: "OSN 9800 U16/U32/U64 + M24", dataConfidence: "published",
@@ -21,17 +30,28 @@
         { id: "n402", name: "TNU2N402PT52", rates: [100, 200, 400], formats: ["QPSK"],
           osnrRequiredDb: { 100: 11.2, 200: 13.2, 400: 15.2 }, implPenaltyDb: 2.3,
           rxSensitivityDbm: -18, rxOverloadDbm: 2,
+          pdlFieldOptions: PDL_FIELD_OPTIONS, defaultPdlTier: "typical", pdlToleranceDb: 4.5,
           note: "2x100G/200G or 1x400G programmable coherent line board",
           dataConfidence: "estimated" },
         { id: "n504", name: "TNS2N504", rates: [100, 200, 400], formats: ["QPSK", "8QAM", "16QAM"],
           osnrRequiredDb: { 100: 11, 200: 14, 400: 18.5 }, implPenaltyDb: 2.5,
           rxSensitivityDbm: -17, rxOverloadDbm: 3,
+          pdlFieldOptions: PDL_FIELD_OPTIONS, defaultPdlTier: "typical", pdlToleranceDb: 3.5,
           note: "High-density programmable line board; release compatibility required",
           dataConfidence: "estimated" },
         { id: "legacy", name: "TNU1N402PT53", rates: [100, 200, 400], formats: ["16QAM"],
           osnrRequiredDb: { 100: 13, 200: 17, 400: 22 }, implPenaltyDb: 3.1,
           rxSensitivityDbm: -16, rxOverloadDbm: 3,
+          pdlFieldOptions: PDL_FIELD_OPTIONS, defaultPdlTier: "typical", pdlToleranceDb: 2.5,
           note: "Higher spectral efficiency, substantially shorter reach",
+          dataConfidence: "estimated" },
+        { id: "n602af4", name: "TNS3N602AF4", rates: [400], formats: ["QPSK"],
+          osnrRequiredDb: { 400: 15.5 }, implPenaltyDb: 2.3,
+          rxSensitivityDbm: -18, rxOverloadDbm: 0,
+          pdlFieldOptions: PDL_FIELD_OPTIONS, defaultPdlTier: "typical", pdlToleranceDb: 4,
+          note: "2x400G SDFEC5 line board, Super C tunable, flex-grid; 2x100G capacity " +
+            "included with RTU extension to full 2x400G. Planning-estimate figures only -- " +
+            "not Huawei acceptance limits, carry >=3 dB OSNR margin until vendor-confirmed.",
           dataConfidence: "estimated" }
       ],
       clients: [
@@ -47,15 +67,20 @@
         { id: "n602", name: "TKE1N602", rates: [400], formats: ["QPSK"],
           osnrRequiredDb: { 400: 14.5 }, implPenaltyDb: 2.1,
           rxSensitivityDbm: -19, rxOverloadDbm: 2,
+          pdlFieldOptions: PDL_FIELD_OPTIONS, defaultPdlTier: "clean", pdlToleranceDb: 4.5,
           note: "2-port 400G fixed-QPSK line board", dataConfidence: "estimated" },
         { id: "n604", name: "TKE1N604", rates: [100, 200, 400], formats: ["QPSK"],
           osnrRequiredDb: { 100: 10.8, 200: 12.8, 400: 14.6 }, implPenaltyDb: 2.1,
           rxSensitivityDbm: -19, rxOverloadDbm: 2,
+          pdlFieldOptions: PDL_FIELD_OPTIONS, defaultPdlTier: "clean", pdlToleranceDb: 4.5,
           note: "4-port 100G/200G/400G fixed-QPSK line board", dataConfidence: "estimated" },
         { id: "n602p", name: "TKE1N602P", rates: [200, 400, 800], formats: ["QPSK", "16QAM"],
           osnrRequiredDb: { 200: 13, 400: 18, 800: 24 }, implPenaltyDb: 2.7,
           rxSensitivityDbm: -16, rxOverloadDbm: 3,
-          note: "400G/800G programmable pluggable-module line board", dataConfidence: "estimated" }
+          pdlFieldOptions: PDL_FIELD_OPTIONS, defaultPdlTier: "clean", pdlToleranceDb: 2.5,
+          note: "400G/800G programmable pluggable-module line board. pdlToleranceDb reflects " +
+            "the tighter 800G/16QAM case, not the more tolerant 200G/QPSK end of its range.",
+          dataConfidence: "estimated" }
       ],
       clients: [
         { id: "t604", name: "TKE1T604 - 4x400GE/200GE", dataConfidence: "estimated" },
@@ -69,6 +94,7 @@
         { id: "n604k12", name: "TKE1N604", rates: [100, 200, 400], formats: ["QPSK"],
           osnrRequiredDb: { 100: 10.8, 200: 12.8, 400: 14.6 }, implPenaltyDb: 2.1,
           rxSensitivityDbm: -19, rxOverloadDbm: 2,
+          pdlFieldOptions: PDL_FIELD_OPTIONS, defaultPdlTier: "clean", pdlToleranceDb: 4.5,
           note: "Shares the K36 line-board portfolio in a smaller 12-slot chassis",
           dataConfidence: "estimated" }
       ],

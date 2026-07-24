@@ -116,9 +116,23 @@
   // "estimated" in the catalog), not vendor-confirmed -- see spec §4.3.
   const MODULATION_PENALTY_DB = { QPSK: 0, "8QAM": 2.2, "16QAM": 4.2 };
 
-  function requiredOsnrDb({ boardOsnrRequiredDb, implPenaltyDb, modulation }) {
+  // PDL (polarization-dependent loss) OSNR penalty. The worst case is a hard physical bound,
+  // not an estimate: when the signal is fully aligned with the lossy axis, received signal
+  // power drops by exactly the PDL ratio while the ASE noise floor is unaffected, so the
+  // penalty equals the PDL value dB-for-dB (fraction = 1). Real links are rarely pinned at
+  // that exact alignment, so planning uses a conservative fraction of the worst-case bound
+  // by default -- an engineering judgment call (like MODULATION_PENALTY_DB above), not a
+  // vendor-confirmed or literature-derived coefficient. Defaults to 0 penalty when no pdlDb
+  // is supplied, so existing callers are unaffected.
+  const PDL_PLANNING_FRACTION = 0.5;
+
+  function pdlPenaltyDb(pdlDb, fraction = PDL_PLANNING_FRACTION) {
+    return pdlDb * fraction;
+  }
+
+  function requiredOsnrDb({ boardOsnrRequiredDb, implPenaltyDb, modulation, pdlDb = 0 }) {
     const modPenalty = MODULATION_PENALTY_DB[modulation] ?? 0;
-    return boardOsnrRequiredDb + implPenaltyDb + modPenalty;
+    return boardOsnrRequiredDb + implPenaltyDb + modPenalty + pdlPenaltyDb(pdlDb);
   }
 
   function verdict({ estimatedOsnrDb, requiredOsnrDb: requiredDb, designMarginDb,
@@ -154,6 +168,8 @@
     buildRamanSpanStages,
     nonlinearSnrDb,
     MODULATION_PENALTY_DB,
+    PDL_PLANNING_FRACTION,
+    pdlPenaltyDb,
     requiredOsnrDb,
     verdict
   };

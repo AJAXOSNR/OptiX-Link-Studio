@@ -74,3 +74,16 @@ test("findImprovements finds a real fix for a receiver-overload scenario (attenu
     assert.equal(r.resultVerdict.pass, true);
   }
 });
+
+test("evaluate: pdlDb defaults to 0 when omitted from the scenario (backward compatible)", () => {
+  const withoutField = recommender.evaluate(passingScenario());
+  const explicitZero = recommender.evaluate({ ...passingScenario(), pdlDb: 0 });
+  assert.equal(withoutField.osnrMarginDb, explicitZero.osnrMarginDb);
+});
+
+test("evaluate: a nonzero pdlDb on the scenario reduces the OSNR margin relative to pdlDb=0", () => {
+  const base = recommender.evaluate({ ...passingScenario(), pdlDb: 0 });
+  const withPdl = recommender.evaluate({ ...passingScenario(), pdlDb: 4 });
+  assert.ok(withPdl.osnrMarginDb < base.osnrMarginDb,
+    `expected pdlDb=4 to reduce margin below ${base.osnrMarginDb}, got ${withPdl.osnrMarginDb}`);
+});

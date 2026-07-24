@@ -40,7 +40,8 @@
       designMarginDb: Number(els.designMargin.value),
       architectureId: els.architecture.value,
       launchPowerDbm: Number(els.launchPower.value),
-      ramanOnOffGainDb: Number(els.ramanGain.value)
+      ramanOnOffGainDb: Number(els.ramanGain.value),
+      pdlDb: OLS.ui.selectedPdlDb()
     };
   }
 
@@ -70,7 +71,8 @@
     const requiredOsnrDb = OLS.physics.requiredOsnrDb({
       boardOsnrRequiredDb: i.board.osnrRequiredDb[i.rate],
       implPenaltyDb: i.board.implPenaltyDb,
-      modulation: i.modulation
+      modulation: i.modulation,
+      pdlDb: i.pdlDb
     });
 
     const verdict = OLS.physics.verdict({
@@ -89,7 +91,8 @@
         platformId: i.platformId, boardId: i.board.id, rate: i.rate, modulation: i.modulation,
         distanceKm: i.distanceKm, fiberTypeId: i.fiberTypeId, attenuationDbPerKm: i.attenuationDbPerKm,
         passiveLossDb: i.passiveLossDb, designMarginDb: i.designMarginDb,
-        architectureId: i.architectureId, launchPowerDbm: i.launchPowerDbm, ramanOnOffGainDb: i.ramanOnOffGainDb
+        architectureId: i.architectureId, launchPowerDbm: i.launchPowerDbm, ramanOnOffGainDb: i.ramanOnOffGainDb,
+        pdlDb: i.pdlDb
       };
       const recommendations = OLS.recommender.findImprovements(scenarioForRecommender);
       OLS.ui.renderRecommendations(recommendations);
@@ -142,7 +145,8 @@
     const requiredOsnrDb = OLS.physics.requiredOsnrDb({
       boardOsnrRequiredDb: i.board.osnrRequiredDb[i.rate],
       implPenaltyDb: i.board.implPenaltyDb,
-      modulation: i.modulation
+      modulation: i.modulation,
+      pdlDb: i.pdlDb
     });
     const verdict = OLS.physics.verdict({
       estimatedOsnrDb: linkResult.osnrDb,
@@ -194,6 +198,7 @@
   els.modulation.addEventListener("change", calculate);
   els.distance.addEventListener("input", () => { els.distanceOut.value = `${els.distance.value} km`; calculate(); });
   els.architecture.addEventListener("change", () => { OLS.ui.syncArchitectureCapabilities(); calculate(); });
+  els.pdlTier.addEventListener("change", calculate);
   ["clientBoard", "fiberType", "attenuation", "passiveLoss", "designMargin", "launchPower", "ramanGain"]
     .forEach((id) => els[id].addEventListener("input", calculate));
   els.runBtn.addEventListener("click", calculate);

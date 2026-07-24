@@ -116,6 +116,15 @@
           </label>
         </div>
 
+        <label>Assumed field PDL (polarization-dependent loss)
+          <select id="pdlTier">
+            <option value="clean">Clean plant, few ROADMs (~0.75 dB)</option>
+            <option value="typical">Typical metro/regional (~2.0 dB)</option>
+            <option value="degraded">Congested/aging plant (~4.0 dB)</option>
+          </select>
+          <span class="field-note" id="pdlToleranceNote"></span>
+        </label>
+
         <div class="divider"><span>Optical line system</span></div>
 
         <label>Amplification architecture

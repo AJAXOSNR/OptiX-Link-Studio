@@ -132,6 +132,33 @@ test("requiredOsnrDb adds modulation penalty on top of board OSNR + implementati
   assert.ok(qam16 > qpsk);
 });
 
+test("pdlPenaltyDb(0) contributes no penalty", () => {
+  assert.equal(physics.pdlPenaltyDb(0), 0);
+});
+
+test("pdlPenaltyDb scales with the conservative planning fraction of the worst-case bound", () => {
+  // Worst-case bound is physically exact: penalty == PDL(dB) dB-for-dB, since in that
+  // alignment all signal power sits on the lossy axis while the noise floor is unaffected.
+  const worstCase = physics.pdlPenaltyDb(4, 1);
+  assert.ok(Math.abs(worstCase - 4) < 1e-9);
+  // Default planning fraction is a documented conservative estimate, not the full worst case.
+  const planning = physics.pdlPenaltyDb(4);
+  assert.ok(planning > 0 && planning < worstCase);
+});
+
+test("requiredOsnrDb: pdlDb defaults to 0, matching prior (pre-PDL) behavior exactly", () => {
+  const withoutArg = physics.requiredOsnrDb({ boardOsnrRequiredDb: 15.2, implPenaltyDb: 2.3, modulation: "QPSK" });
+  const explicitZero = physics.requiredOsnrDb({ boardOsnrRequiredDb: 15.2, implPenaltyDb: 2.3, modulation: "QPSK", pdlDb: 0 });
+  assert.equal(withoutArg, explicitZero);
+});
+
+test("requiredOsnrDb: nonzero pdlDb raises the required OSNR above the no-PDL case", () => {
+  const noPdl = physics.requiredOsnrDb({ boardOsnrRequiredDb: 15.2, implPenaltyDb: 2.3, modulation: "QPSK" });
+  const withPdl = physics.requiredOsnrDb({ boardOsnrRequiredDb: 15.2, implPenaltyDb: 2.3, modulation: "QPSK", pdlDb: 4 });
+  assert.ok(withPdl > noPdl);
+  assert.ok(Math.abs((withPdl - noPdl) - physics.pdlPenaltyDb(4)) < 1e-9);
+});
+
 test("verdict: PASS requires both margins non-negative with the full design margin intact", () => {
   const v = physics.verdict({
     estimatedOsnrDb: 20, requiredOsnrDb: 15, designMarginDb: 3,
