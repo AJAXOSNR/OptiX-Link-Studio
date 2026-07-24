@@ -3,6 +3,21 @@
   const OLS = window.OLS;
   const els = OLS.els;
 
+  function clampWithWarning(el) {
+    const min = Number(el.min), max = Number(el.max);
+    const value = Number(el.value);
+    if (Number.isNaN(value)) return;
+    if (value < min || value > max) {
+      const clamped = Math.min(Math.max(value, min), max);
+      el.value = String(clamped);
+      el.title = `Value was outside the allowed range (${min}-${max}) and was clamped.`;
+      el.style.borderColor = "var(--amber)";
+    } else {
+      el.title = "";
+      el.style.borderColor = "";
+    }
+  }
+
   let topologyMode = "unrepeatered";
   let sites = [
     { distanceKm: 80, fiberTypeId: "g652", ampGainDb: 17, ampNfDb: 5.5 },
@@ -10,6 +25,8 @@
   ];
 
   function getInputs() {
+    ["distance", "attenuation", "passiveLoss", "designMargin", "launchPower", "ramanGain"]
+      .forEach((id) => clampWithWarning(els[id]));
     return {
       platformId: els.platform.value,
       board: OLS.ui.selectedLineBoard(),
