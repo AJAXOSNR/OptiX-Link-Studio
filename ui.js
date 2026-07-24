@@ -204,6 +204,9 @@
   }
 
   function renderSiteCards(sites) {
+    const platform = OLS.catalog.platforms[els.platform.value];
+    const moduleOptions = (selectedId) => platform.amplifierModules
+      .map((m) => `<option value="${m.id}" ${m.id === selectedId ? "selected" : ""}>${m.name}</option>`).join("");
     els.siteCards.innerHTML = sites.map((site, idx) => `
       <div class="site-card" data-site-index="${idx}">
         <button type="button" class="remove-site" data-remove="${idx}">✕</button>
@@ -215,12 +218,15 @@
             ${Object.values(OLS.catalog.fiberTypes).map((f) => `<option value="${f.id}" ${f.id === site.fiberTypeId ? "selected" : ""}>${f.name}</option>`).join("")}
           </select>
         </label>
-        <label>Inline amp gain / NF
-          <div class="two-col">
-            <div class="unit-input"><input type="number" class="site-amp-gain" data-idx="${idx}" value="${site.ampGainDb}" min="0" max="30" step="0.5"><span>dB</span></div>
-            <div class="unit-input"><input type="number" class="site-amp-nf" data-idx="${idx}" value="${site.ampNfDb}" min="0" max="10" step="0.1"><span>dB NF</span></div>
-          </div>
+        <label>Line amp module
+          <select class="site-amp-module" data-idx="${idx}">${moduleOptions(site.ampModuleId)}</select>
         </label>
+        <div class="two-col">
+          <label>Amp gain
+            <div class="unit-input"><input type="number" class="site-amp-gain" data-idx="${idx}" value="${site.ampGainDb}" min="0" max="35" step="0.5"><span>dB</span></div>
+          </label>
+          <label><input type="checkbox" class="site-raman" data-idx="${idx}" ${site.ramanEnabled ? "checked" : ""}> Raman-assisted</label>
+        </div>
       </div>
     `).join("");
   }

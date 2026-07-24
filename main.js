@@ -20,8 +20,8 @@
 
   let topologyMode = "unrepeatered";
   let sites = [
-    { distanceKm: 80, fiberTypeId: "g652", ampGainDb: 17, ampNfDb: 5.5 },
-    { distanceKm: 80, fiberTypeId: "g652", ampGainDb: 17, ampNfDb: 5.5 }
+    { distanceKm: 80, fiberTypeId: "g652", ampModuleId: "oacu25s", ampGainDb: 22, ramanEnabled: false },
+    { distanceKm: 80, fiberTypeId: "g652", ampModuleId: "oacu25s", ampGainDb: 22, ramanEnabled: false }
   ];
 
   function getInputs() {
@@ -126,26 +126,39 @@
   }
 
   function calculateMultiSpan() {
-    const i = getInputs(); // board/rate/modulation/architecture inputs still apply
-    const preset = OLS.catalog.architecturePresets[i.architectureId];
+    const i = getInputs(); // board/rate/modulation/booster/preamp/raman inputs still apply
+    const platform = OLS.catalog.platforms[i.platformId];
 
-    const siteInputs = sites.map((s) => {
+    const siteInputs = sites.map((s, idx) => {
       const fiber = OLS.catalog.fiberTypes[s.fiberTypeId];
+      const ampModule = platform.amplifierModules.find((m) => m.id === s.ampModuleId);
       return {
         distanceKm: s.distanceKm,
         attenuationDbPerKm: fiber.attenuationRangeDbPerKm[0],
         passiveLossDb: 1,
-        ramanOnOffGainDb: 0,
+        ramanOnOffGainDb: s.ramanEnabled ? i.ramanOnOffGainDb : 0,
         ampGainDb: s.ampGainDb,
-        ampNfDb: s.ampNfDb
+        ampNfDb: ampModule.nfDb,
+        fiberLabel: `${s.distanceKm} km ${fiber.name}`,
+        ampLabel: `Site ${idx + 1} line amp (${ampModule.name})`
       };
+    });
+    const sitesForDiagram = sites.map((s) => {
+      const ampModule = platform.amplifierModules.find((m) => m.id === s.ampModuleId);
+      return { distanceKm: s.distanceKm, ramanEnabled: s.ramanEnabled, ampModuleName: ampModule.name };
     });
     const totalDistanceKm = sites.reduce((sum, s) => sum + s.distanceKm, 0);
     const fiberLossDb = siteInputs.reduce((sum, s) => sum + OLS.physics.spanLossDb(s.distanceKm, s.attenuationDbPerKm), 0);
     const passiveLossDb = siteInputs.reduce((sum, s) => sum + s.passiveLossDb, 0);
     const designLossDb = fiberLossDb + passiveLossDb + i.designMarginDb;
 
-    const built = OLS.topology.buildMultiSpanChain({ launchPowerDbm: i.launchPowerDbm, sites: siteInputs });
+    const built = OLS.topology.buildMultiSpanChain({
+      launchPowerDbm: i.launchPowerDbm,
+      sites: siteInputs,
+      boosterGainDb: i.boosterGainDb,
+      boosterNfDb: i.boosterModule.nfDb,
+      boosterLabel: i.boosterModule.name
+    });
     const primaryFiber = OLS.catalog.fiberTypes[sites[0].fiberTypeId];
     const linkResult = OLS.topology.computeLinkOsnr({
       ...built,
@@ -174,7 +187,7 @@
       ...i, distanceKm: totalDistanceKm, fiberLossDb, passiveLossDb, designLossDb,
       osnrDb: linkResult.osnrDb, receiverInputDbm: linkResult.receiverInputDbm,
       requiredOsnrDb, verdict, topRecommendation: null,
-      topologyMode: "multiSpan", siteCount: sites.length
+      topologyMode: "multiSpan", siteCount: sites.length, sitesForDiagram
     });
     OLS.ui.renderSiteCards(sites);
   }
@@ -236,7 +249,8 @@
   });
   els.addSiteBtn.addEventListener("click", () => {
     if (sites.length >= 6) return;
-    sites.push({ distanceKm: 80, fiberTypeId: "g652", ampGainDb: 17, ampNfDb: 5.5 });
+    const defaultModuleId = OLS.catalog.platforms[els.platform.value].amplifierModules[0].id;
+    sites.push({ distanceKm: 80, fiberTypeId: "g652", ampModuleId: defaultModuleId, ampGainDb: 22, ramanEnabled: false });
     OLS.ui.renderSiteCards(sites);
     calculate();
   });
@@ -253,8 +267,9 @@
     if (Number.isNaN(idx)) return;
     if (e.target.classList.contains("site-distance")) sites[idx].distanceKm = Number(e.target.value);
     if (e.target.classList.contains("site-fiber")) sites[idx].fiberTypeId = e.target.value;
+    if (e.target.classList.contains("site-amp-module")) sites[idx].ampModuleId = e.target.value;
     if (e.target.classList.contains("site-amp-gain")) sites[idx].ampGainDb = Number(e.target.value);
-    if (e.target.classList.contains("site-amp-nf")) sites[idx].ampNfDb = Number(e.target.value);
+    if (e.target.classList.contains("site-raman")) sites[idx].ramanEnabled = e.target.checked;
     calculate();
   });
 
