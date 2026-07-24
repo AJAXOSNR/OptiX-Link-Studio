@@ -66,6 +66,9 @@
     els.architectureTitle.textContent = OLS.catalog.architecturePresets[r.architectureId].name;
     els.distanceOut.value = `${r.distanceKm} km`;
     els.topologySub.textContent = `${r.rate}G ${r.modulation} coherent service · dual fiber`;
+    els.topologyHeading.textContent = r.topologyMode === "multiSpan"
+      ? `Multi-span link (${r.siteCount} sites)`
+      : "Unrepeatered bidirectional span";
     els.distanceChip.textContent = `${r.distanceKm} km · ${els.fiberType.options[els.fiberType.selectedIndex].text}`;
     for (const id of ["topLineA", "topLineB"]) els[id].textContent = r.board.name;
     for (const id of ["topClientA", "topClientB"]) els[id].textContent = r.client.name;
@@ -129,10 +132,21 @@
   }
 
   function renderRecommendations(results) {
-    // `results === null` means the recommender was never run (comfortable pass, or
-    // multi-span mode's stated scope limit) -- distinct from `results === []`, which
-    // means it ran and genuinely found nothing. Conflating the two would show the
-    // alarming "architecture-level redesign needed" copy on a healthy passing scenario.
+    // `results === "multiSpanUnsupported"` means multi-span mode's stated scope limit --
+    // the recommender doesn't run for multi-span yet, regardless of whether the multi-span
+    // verdict passed or failed. This must NEVER be conflated with the comfortable-pass
+    // message below: a failing multi-span link showing "comfortable margin, no change
+    // needed" would recreate the exact status/verdict contradiction this project exists
+    // to eliminate.
+    if (results === "multiSpanUnsupported") {
+      els.recommendationsTitle.textContent = "Recommendations unavailable in multi-span mode";
+      els.recommendations.innerHTML = `<p style="font-size:11px;color:var(--muted)">The recalculation-based recommender only evaluates the unrepeatered topology today. Switch to Unrepeatered mode for quantified fix suggestions.</p>`;
+      return;
+    }
+    // `results === null` means the recommender was never run because the scenario is a
+    // comfortable pass -- distinct from `results === []`, which means it ran and genuinely
+    // found nothing. Conflating the two would show the alarming "architecture-level
+    // redesign needed" copy on a healthy passing scenario.
     if (results === null) {
       els.recommendationsTitle.textContent = "Feasible configurations";
       els.recommendations.innerHTML = `<p style="font-size:11px;color:var(--muted)">Comfortable margin on the current configuration — no catalog change is needed.</p>`;

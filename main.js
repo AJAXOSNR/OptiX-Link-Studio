@@ -106,7 +106,8 @@
       receiverInputDbm: linkResult.receiverInputDbm,
       requiredOsnrDb,
       verdict,
-      topRecommendation
+      topRecommendation,
+      topologyMode: "unrepeatered"
     });
   }
 
@@ -152,12 +153,13 @@
       rxOverloadDbm: i.board.rxOverloadDbm
     });
 
-    OLS.ui.renderRecommendations(null); // multi-span: recommender not wired up yet, out of scope
+    OLS.ui.renderRecommendations("multiSpanUnsupported");
 
     OLS.ui.render({
       ...i, distanceKm: totalDistanceKm, fiberLossDb, passiveLossDb, designLossDb,
       osnrDb: linkResult.osnrDb, receiverInputDbm: linkResult.receiverInputDbm,
-      requiredOsnrDb, verdict, topRecommendation: null
+      requiredOsnrDb, verdict, topRecommendation: null,
+      topologyMode: "multiSpan", siteCount: sites.length
     });
     OLS.ui.renderSiteCards(sites);
   }

@@ -124,7 +124,9 @@
     // one high-value two-axis combo: best-reach board + Raman architecture together
     const reachBoard = platform.lines.find((b) => b.formats.includes("QPSK") && b.rates.includes(scenario.rate));
     if (reachBoard && (reachBoard.id !== scenario.boardId || scenario.architectureId !== "raman")) {
-      candidates.push({ changedAxes: ["board", "architecture"],
+      const changedAxes = ["board", "architecture"];
+      if (scenario.modulation !== "QPSK") changedAxes.push("modulation");
+      candidates.push({ changedAxes,
         scenario: { ...scenario, boardId: reachBoard.id, modulation: "QPSK", architectureId: "raman",
           ramanOnOffGainDb: catalog.architecturePresets.raman.defaultRamanOnOffGainDb },
         description: `Switch to ${reachBoard.name} + QPSK + Terminal Super Raman architecture` });
