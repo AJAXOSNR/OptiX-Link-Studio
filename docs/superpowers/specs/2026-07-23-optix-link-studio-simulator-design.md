@@ -77,8 +77,11 @@ check in §7, replacing the earlier flat "max loss per architecture" idea.
 
 ### 4.2 Breadth
 
-- Platforms: U32/U64/M24 (unified "U/M" family, as today), K36 Kepler, **new** T64/T32
-  long-haul family.
+- Platforms: U32/U64/M24 (unified "U/M" family, as today), K36 Kepler, **new** K12 Kepler
+  (smaller-chassis variant sharing K36's line-board portfolio). *(Corrected during
+  implementation: an earlier draft of this line proposed a "T64/T32 long-haul family" —
+  that's an OSN 8800 platform, not OSN 9800, and was never added to the catalog. See
+  plan Task 6's research note.)*
 - Line boards / client boards: extend each platform's list with more real variants
   (programmable and fixed-rate N-series boards).
 - Amplifier modules: represent real module families individually (OBU/OAU boosters,
