@@ -129,8 +129,36 @@
     els.signalFlow.innerHTML = `<div class="signal-flow-row">${nodes.join("")}</div>`;
   }
 
+  function traceStageNode(entry) {
+    const detail = entry.kind === "amp"
+      ? `${entry.powerBeforeDbm.toFixed(1)}&rarr;${entry.powerAfterDbm.toFixed(1)} dBm, OSNR ${entry.stageOsnrDb.toFixed(1)} dB`
+      : `${entry.powerBeforeDbm.toFixed(1)}&rarr;${entry.powerAfterDbm.toFixed(1)} dBm`;
+    return flowNode(entry.label || entry.kind.toUpperCase(), detail, entry.kind === "amp" ? "amp" : "");
+  }
+
+  function renderSignalFlowEngineering(r) {
+    const nodes = [
+      flowNode("CLIENT TX", r.client.name),
+      flowArrow(),
+      flowNode(`LINE TX &middot; ${r.modulation}`, r.board.name, "line"),
+      flowArrow()
+    ];
+    r.trace.forEach((entry, idx) => {
+      nodes.push(traceStageNode(entry));
+      if (idx < r.trace.length - 1) nodes.push(flowArrow());
+    });
+    nodes.push(
+      flowArrow(),
+      flowNode(`LINE RX &middot; ${r.modulation}`, r.board.name, "line"),
+      flowArrow(),
+      flowNode("CLIENT RX", r.client.name)
+    );
+    els.signalFlowEngineering.innerHTML = `<div class="signal-flow-row">${nodes.join("")}</div>`;
+  }
+
   function render(r) {
     renderSignalFlow(r);
+    renderSignalFlowEngineering(r);
     const statusText = r.verdict.pass ? "SCREENING PASS" : "DESIGN NOT CLOSED";
     els.statusPill.className = `status-pill ${r.verdict.pass ? "pass" : "fail"}`;
     els.statusPill.textContent = statusText;

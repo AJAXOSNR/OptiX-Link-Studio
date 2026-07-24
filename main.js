@@ -121,6 +121,7 @@
       requiredOsnrDb,
       verdict,
       topRecommendation,
+      trace: linkResult.trace,
       topologyMode: "unrepeatered"
     });
   }
@@ -186,7 +187,7 @@
     OLS.ui.render({
       ...i, distanceKm: totalDistanceKm, fiberLossDb, passiveLossDb, designLossDb,
       osnrDb: linkResult.osnrDb, receiverInputDbm: linkResult.receiverInputDbm,
-      requiredOsnrDb, verdict, topRecommendation: null,
+      requiredOsnrDb, verdict, topRecommendation: null, trace: linkResult.trace,
       topologyMode: "multiSpan", siteCount: sites.length, sitesForDiagram
     });
     OLS.ui.renderSiteCards(sites);
