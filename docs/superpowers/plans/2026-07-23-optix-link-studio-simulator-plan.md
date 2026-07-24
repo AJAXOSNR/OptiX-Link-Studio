@@ -2033,6 +2033,7 @@ git commit -m "feat: clamp numeric inputs to their declared range with an inline
 <p>Hand-checked reference scenarios. This is a regression guard for future formula changes,
 not a substitute for the automated <code>node --test test/</code> suite.</p>
 <ul id="results"></ul>
+<script src="data/catalog.js"></script>
 <script src="physics.js"></script>
 <script src="topology.js"></script>
 <script>
@@ -2042,14 +2043,21 @@ not a substitute for the automated <code>node --test test/</code> suite.</p>
     results.push({ name, pass, detail: `got ${actual.toFixed(2)}, expected [${expectedMin}, ${expectedMax}]` });
   }
 
-  // Reference scenario: 400G QPSK, 200km, G.652.D, terminal Raman -- should land comfortably
-  // in a plausible OSNR range and PASS at the app's default settings.
+  // Reference scenario: 400G QPSK, 280km, G.652.D, terminal Raman -- hand-verified (and
+  // independently re-verified by a Task 10 code reviewer) to close with +5.25dB OSNR margin
+  // and +8.8dB receiver-power margin. NOT 200km: the app's own 200km UI default is OSNR-healthy
+  // but receiver-power-overloaded for this architecture (a real finding, not a bug -- see the
+  // Task 8/9 calibration revision note) and correctly shows FAIL, which would make a poor
+  // reference scenario for a stakeholder-facing "is the physics engine sane" sanity check.
+  const fiber = OLS.catalog.fiberTypes.g652;
   const built = OLS.topology.buildUnrepeateredChain({
-    launchPowerDbm: 19, distanceKm: 200, attenuationDbPerKm: 0.21, passiveLossDb: 3,
+    launchPowerDbm: 19, distanceKm: 280, attenuationDbPerKm: 0.21, passiveLossDb: 3,
     ramanOnOffGainDb: 16, preampGainDb: 20, preampNfDb: 2.1
   });
-  const linkResult = OLS.topology.computeLinkOsnr({ ...built, kNli: 0.002, refLengthKm: 100 });
-  check("400G QPSK / 200km / G.652.D / terminal Raman: OSNR in a plausible range", linkResult.osnrDb, 15, 30);
+  const linkResult = OLS.topology.computeLinkOsnr({
+    ...built, kNli: fiber.nonlinearCoeffPerWKm * OLS.catalog.NLI_SCALING_FACTOR, refLengthKm: 100
+  });
+  check("400G QPSK / 280km / G.652.D / terminal Raman: OSNR in a plausible range", linkResult.osnrDb, 15, 30);
 
   const verdict = OLS.physics.verdict({
     estimatedOsnrDb: linkResult.osnrDb, requiredOsnrDb: 17.5, designMarginDb: 3,
