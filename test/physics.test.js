@@ -68,6 +68,31 @@ test("walkChainOsnr: a pure loss stage (no amp) contributes no noise, only atten
   assert.equal(result.osnrDb, Infinity); // no amplifier ever added noise
 });
 
+test("walkChainOsnr's trace has one entry per chain stage, with before/after power and label passed through", () => {
+  const chain = [
+    { kind: "loss", lossDb: 6, label: "Fiber span (30 km)" },
+    { kind: "amp", gainDb: 20, noiseFigureDb: 5, label: "Preamp" }
+  ];
+  const result = physics.walkChainOsnr(10, chain);
+  assert.equal(result.trace.length, 2);
+  assert.equal(result.trace[0].label, "Fiber span (30 km)");
+  assert.equal(result.trace[0].kind, "loss");
+  assert.ok(Math.abs(result.trace[0].powerBeforeDbm - 10) < 1e-9);
+  assert.ok(Math.abs(result.trace[0].powerAfterDbm - 4) < 1e-9);
+  assert.equal(result.trace[0].stageOsnrDb, null);
+  assert.equal(result.trace[1].label, "Preamp");
+  assert.ok(Math.abs(result.trace[1].powerBeforeDbm - 4) < 1e-9);
+  assert.ok(Math.abs(result.trace[1].powerAfterDbm - 24) < 1e-9);
+  assert.ok(Math.abs(result.trace[1].stageOsnrDb - physics.stageOsnrDb(4, 5)) < 1e-9);
+});
+
+test("walkChainOsnr's trace is additive -- existing return fields are unaffected", () => {
+  const result = physics.walkChainOsnr(10, [{ kind: "loss", lossDb: 6 }]);
+  assert.ok(Math.abs(result.finalPowerDbm - 4) < 1e-9);
+  assert.deepEqual(result.stageOsnrValues, []);
+  assert.equal(result.osnrDb, Infinity);
+});
+
 test("ramanEffectiveNoiseFigureDb: more on/off gain gives a lower (better) effective NF, floored", () => {
   const noRaman = physics.ramanEffectiveNoiseFigureDb(30, 0, 1, -1);
   const withRaman = physics.ramanEffectiveNoiseFigureDb(30, 16, 1, -1);

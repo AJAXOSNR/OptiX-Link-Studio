@@ -60,12 +60,19 @@
   function walkChainOsnr(launchPowerDbm, chain) {
     let currentPowerDbm = launchPowerDbm;
     const stageOsnrValues = [];
+    const trace = [];
     for (const stage of chain) {
+      const powerBeforeDbm = currentPowerDbm;
       if (stage.kind === "loss") {
         currentPowerDbm -= stage.lossDb;
+        trace.push({ label: stage.label, kind: "loss", powerBeforeDbm,
+          powerAfterDbm: currentPowerDbm, stageOsnrDb: null });
       } else if (stage.kind === "amp") {
-        stageOsnrValues.push(stageOsnrDb(currentPowerDbm, stage.noiseFigureDb));
+        const thisStageOsnrDb = stageOsnrDb(currentPowerDbm, stage.noiseFigureDb);
+        stageOsnrValues.push(thisStageOsnrDb);
         currentPowerDbm += stage.gainDb;
+        trace.push({ label: stage.label, kind: "amp", powerBeforeDbm,
+          powerAfterDbm: currentPowerDbm, stageOsnrDb: thisStageOsnrDb });
       } else {
         throw new Error(`walkChainOsnr: unknown stage kind "${stage.kind}"`);
       }
@@ -73,7 +80,8 @@
     return {
       finalPowerDbm: currentPowerDbm,
       stageOsnrValues,
-      osnrDb: combineOsnrDb(stageOsnrValues)
+      osnrDb: combineOsnrDb(stageOsnrValues),
+      trace
     };
   }
 
