@@ -220,7 +220,21 @@
     calculate();
   }
 
-  els.platform.addEventListener("change", () => { OLS.ui.populateBoardSelects(); OLS.ui.syncBoardCapabilities(); calculate(); });
+  els.platform.addEventListener("change", () => {
+    OLS.ui.populateBoardSelects();
+    OLS.ui.syncBoardCapabilities();
+    OLS.ui.populateAmplifierSelects();
+    OLS.ui.syncAmplifierCapabilities();
+    // Multi-span sites hold their own ampModuleId, independent of the shared booster/preamp
+    // selects repopulated above -- a site's module choice from the previous platform may not
+    // exist in the new platform's amplifierModules, so it must be remapped explicitly here.
+    const platform = OLS.catalog.platforms[els.platform.value];
+    if (!platform.amplifierModules.some((m) => m.id === sites[0].ampModuleId)) {
+      const fallbackModuleId = platform.amplifierModules[0].id;
+      sites.forEach((s) => { s.ampModuleId = fallbackModuleId; });
+    }
+    calculate();
+  });
   els.lineBoard.addEventListener("change", () => { OLS.ui.syncBoardCapabilities(); calculate(); });
   els.rate.addEventListener("change", calculate);
   els.modulation.addEventListener("change", calculate);
