@@ -43,3 +43,43 @@ test("new TNS3N602AF4 board is present in the um platform's lines with the extra
   assert.equal(board.pdlToleranceDb, 4);
   assert.equal(board.dataConfidence, "estimated");
 });
+
+function allAmplifierModules() {
+  return Object.values(catalog.platforms).flatMap((p) => p.amplifierModules);
+}
+
+test("every amplifier module declares an ascending gainRangeDb with defaultGainDb inside it", () => {
+  for (const m of allAmplifierModules()) {
+    const [min, max] = m.gainRangeDb;
+    assert.ok(typeof min === "number" && typeof max === "number" && min < max,
+      `${m.name} gainRangeDb must be an ascending [min, max] pair, got ${JSON.stringify(m.gainRangeDb)}`);
+    assert.ok(m.defaultGainDb >= min && m.defaultGainDb <= max,
+      `${m.name} defaultGainDb ${m.defaultGainDb} must fall inside its own gainRangeDb`);
+  }
+});
+
+test("every amplifier module declares a positive nfDb and estimated dataConfidence", () => {
+  for (const m of allAmplifierModules()) {
+    assert.ok(typeof m.nfDb === "number" && m.nfDb > 0, `${m.name} missing/invalid nfDb`);
+    assert.equal(m.dataConfidence, "estimated");
+  }
+});
+
+test("um platform has the 6 real Super-C TNG2 OACU modules", () => {
+  const ids = catalog.platforms.um.amplifierModules.map((m) => m.id).sort();
+  assert.deepEqual(ids, ["oacu14s", "oacu21s", "oacu25h", "oacu25s", "oacu32h", "oacu32s"]);
+});
+
+test("k36 and k12 platforms carry the labeled generic amplifier placeholder, not real board data", () => {
+  for (const platformId of ["k36", "k12"]) {
+    const modules = catalog.platforms[platformId].amplifierModules;
+    assert.equal(modules.length, 2);
+    for (const m of modules) {
+      assert.match(m.note, /Kepler-specific board data not yet researched/);
+    }
+  }
+});
+
+test("architecturePresets has been removed in favor of amplifierModules", () => {
+  assert.equal(catalog.architecturePresets, undefined);
+});

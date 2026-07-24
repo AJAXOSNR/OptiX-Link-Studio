@@ -23,6 +23,48 @@
   // no basis. pdlToleranceDb is informational only right now -- verdict() does not gate on it.
   const PDL_FIELD_OPTIONS = { clean: 0.75, typical: 2.0, degraded: 4.0 };
 
+  // Amplifier modules (checked 2026-07-24): sourced from Huawei OSN 9800 M24 configuration
+  // listings and TNG2DAP module documentation (reseller mirrors) -- see design spec
+  // docs/superpowers/specs/2026-07-24-amplifier-catalog-and-signal-flow-design.md SS2-3.
+  // gainRangeDb figures come from that source; nfDb is this project's own engineering
+  // estimate (the source gave adjustable gain ranges only, explicitly noting NF matters but
+  // not listing it) -- kept "estimated" like every other unconfirmed number in this catalog.
+  // Scope: Super-C TNG2 DAP/DAPXF family only. Excluded and why: Extended-C (TNG3) and C+L
+  // (WDAP/WDAPXF) baseboards (no multi-band model in this app; source marks them
+  // "Conditional"/different-band); legacy C96 modules (TN52OACE1xx/TNG3OACE1xx) and
+  // TN97OAU2 (source explicitly says not to auto-select these for a Super-C design); ROPA/HBA
+  // (no corresponding module in this source data -- dropped rather than invented). The same
+  // flat module list is used for both the booster and the preamp/line-amp position -- the
+  // source shows one physical module serves either role depending on deployment position.
+  const UM_AMPLIFIER_MODULES = [
+    { id: "oacu14s", name: "TNG2OACU14S", gainRangeDb: [8, 14], defaultGainDb: 11, nfDb: 6.5,
+      dataConfidence: "estimated", note: "Compact low-gain module; booster or intermediate use" },
+    { id: "oacu21s", name: "TNG2OACU21S", gainRangeDb: [16, 21], defaultGainDb: 18, nfDb: 6.0,
+      dataConfidence: "estimated", note: "Booster or moderate-span line amplifier" },
+    { id: "oacu25s", name: "TNG2OACU25S", gainRangeDb: [19, 25], defaultGainDb: 22, nfDb: 5.0,
+      dataConfidence: "estimated", note: "Standard OAU/line amplifier" },
+    { id: "oacu32s", name: "TNG2OACU32S", gainRangeDb: [23, 32], defaultGainDb: 27, nfDb: 4.5,
+      dataConfidence: "estimated", note: "High-gain OAU/preamp" },
+    { id: "oacu25h", name: "TNG2OACU25H", gainRangeDb: [18, 25], defaultGainDb: 21, nfDb: 5.3,
+      dataConfidence: "estimated",
+      note: "Higher-output variant of OACU25S (~0.3 dB NF trade-off, estimated)" },
+    { id: "oacu32h", name: "TNG2OACU32H", gainRangeDb: [23, 32], defaultGainDb: 27, nfDb: 4.8,
+      dataConfidence: "estimated", note: "Higher-output variant of OACU32S (estimated)" }
+  ];
+
+  // K36/K12 Kepler amplifier board data has not been researched -- this is NOT a real Kepler
+  // board catalog. It carries forward the numbers the old architecturePresets used, explicitly
+  // labeled, rather than either blocking amp selection on these platforms or wrongly reusing
+  // the M24-specific TNG2 module family on a different chassis line.
+  const KEPLER_GENERIC_AMPLIFIER_MODULES = [
+    { id: "generic-edfa", name: "Generic EDFA (placeholder)", gainRangeDb: [15, 24],
+      defaultGainDb: 20, nfDb: 5.5, dataConfidence: "estimated",
+      note: "Generic amplifier estimate -- Kepler-specific board data not yet researched" },
+    { id: "generic-highgain", name: "Generic high-gain EDFA (placeholder)", gainRangeDb: [20, 30],
+      defaultGainDb: 25, nfDb: 4.8, dataConfidence: "estimated",
+      note: "Generic amplifier estimate -- Kepler-specific board data not yet researched" }
+  ];
+
   const platforms = {
     um: {
       id: "um", name: "OSN 9800 U16/U32/U64 + M24", dataConfidence: "published",
@@ -59,7 +101,8 @@
         { id: "t601v1", name: "TNV1T601 - 1x400GE", dataConfidence: "estimated" },
         { id: "t502", name: "TNV1T502 - 2x200G", dataConfidence: "estimated" },
         { id: "t404", name: "TNV8T404 - 4x100GE", dataConfidence: "estimated" }
-      ]
+      ],
+      amplifierModules: UM_AMPLIFIER_MODULES
     },
     k36: {
       id: "k36", name: "OSN 9800 K36 Kepler", dataConfidence: "published",
@@ -86,7 +129,8 @@
         { id: "t604", name: "TKE1T604 - 4x400GE/200GE", dataConfidence: "estimated" },
         { id: "t416", name: "TKE1T416 - 16x100GE/OTU4", dataConfidence: "estimated" },
         { id: "m608dm", name: "TKP1M608DM - 2x400G ponder", dataConfidence: "estimated" }
-      ]
+      ],
+      amplifierModules: KEPLER_GENERIC_AMPLIFIER_MODULES
     },
     k12: {
       id: "k12", name: "OSN 9800 K12 Kepler", dataConfidence: "published",
@@ -100,23 +144,9 @@
       ],
       clients: [
         { id: "t604k12", name: "TKE1T604 - 4x400GE/200GE", dataConfidence: "estimated" }
-      ]
+      ],
+      amplifierModules: KEPLER_GENERIC_AMPLIFIER_MODULES
     }
-  };
-
-  // Architecture presets are convenience shortcuts that populate a real stage chain --
-  // NOT a flat fudge score. `ramanAdjustable: false` is what structurally fixes the
-  // original bug where Raman gain could be set independent of the selected architecture
-  // (spec §10): the UI disables the Raman input whenever the active preset says false.
-  const architecturePresets = {
-    raman: { id: "raman", name: "Terminal Super Raman", preampGainDb: 20, preampNfDb: 2.1,
-      defaultRamanOnOffGainDb: 16, ramanAdjustable: true, dataConfidence: "estimated" },
-    hybrid: { id: "hybrid", name: "Hybrid terminal Raman", preampGainDb: 20, preampNfDb: 3.2,
-      defaultRamanOnOffGainDb: 11, ramanAdjustable: true, dataConfidence: "estimated" },
-    edfa: { id: "edfa", name: "Terminal EDFA", preampGainDb: 24, preampNfDb: 5.5,
-      defaultRamanOnOffGainDb: 0, ramanAdjustable: false, dataConfidence: "estimated" },
-    ropa: { id: "ropa", name: "Raman + ROPA", preampGainDb: 20, preampNfDb: 1.6,
-      defaultRamanOnOffGainDb: 24, ramanAdjustable: true, dataConfidence: "estimated" }
   };
 
   // Fiber physical parameters ARE genuinely published, standard ITU-T-fiber-class values
@@ -146,5 +176,5 @@
   // conditions -- found and corrected during Task 8's manual verification.
   const NLI_SCALING_FACTOR = 4e-7;
 
-  return { platforms, architecturePresets, fiberTypes, NLI_SCALING_FACTOR };
+  return { platforms, fiberTypes, NLI_SCALING_FACTOR };
 });

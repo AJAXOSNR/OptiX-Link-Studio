@@ -9,8 +9,8 @@
   "use strict";
 
   const EFFORT_BY_AXIS = {
-    launchPower: "Low", attenuatorPad: "Low", modulation: "Low",
-    passiveLoss: "Medium", board: "Medium", architecture: "Medium",
+    launchPower: "Low", attenuatorPad: "Low", modulation: "Low", raman: "Low",
+    passiveLoss: "Medium", board: "Medium", preampModule: "Medium", boosterModule: "Medium",
     fiber: "High"
   };
   const EFFORT_RANK = { Low: 0, Medium: 1, High: 2 };
@@ -27,7 +27,8 @@
   function evaluate(scenario) {
     const platform = catalog.platforms[scenario.platformId];
     const board = platform.lines.find((b) => b.id === scenario.boardId);
-    const preset = catalog.architecturePresets[scenario.architectureId];
+    const boosterModule = platform.amplifierModules.find((m) => m.id === scenario.boosterModuleId);
+    const preampModule = platform.amplifierModules.find((m) => m.id === scenario.preampModuleId);
     const fiber = catalog.fiberTypes[scenario.fiberTypeId];
 
     const built = topology.buildUnrepeateredChain({
@@ -35,9 +36,11 @@
       distanceKm: scenario.distanceKm,
       attenuationDbPerKm: scenario.attenuationDbPerKm,
       passiveLossDb: scenario.passiveLossDb,
-      ramanOnOffGainDb: preset.ramanAdjustable ? scenario.ramanOnOffGainDb : 0,
-      preampGainDb: preset.preampGainDb,
-      preampNfDb: preset.preampNfDb
+      ramanOnOffGainDb: scenario.ramanEnabled ? scenario.ramanOnOffGainDb : 0,
+      preampGainDb: scenario.preampGainDb,
+      preampNfDb: preampModule.nfDb,
+      boosterGainDb: scenario.boosterGainDb,
+      boosterNfDb: boosterModule.nfDb
     });
     const linkResult = topology.computeLinkOsnr({
       ...built, kNli: fiber.nonlinearCoeffPerWKm * catalog.NLI_SCALING_FACTOR, refLengthKm: 100
@@ -73,14 +76,22 @@
           description: `Switch line board to ${board.name}` });
       }
     }
-    for (const archId of Object.keys(catalog.architecturePresets)) {
-      if (archId !== scenario.architectureId) {
-        const preset = catalog.architecturePresets[archId];
-        candidates.push({ changedAxes: ["architecture"],
-          scenario: { ...scenario, architectureId: archId, ramanOnOffGainDb: preset.defaultRamanOnOffGainDb },
-          description: `Move to ${preset.name} architecture` });
+    for (const module of platform.amplifierModules) {
+      if (module.id !== scenario.preampModuleId) {
+        candidates.push({ changedAxes: ["preampModule"],
+          scenario: { ...scenario, preampModuleId: module.id, preampGainDb: module.defaultGainDb },
+          description: `Switch preamp/line module to ${module.name}` });
+      }
+      if (module.id !== scenario.boosterModuleId) {
+        candidates.push({ changedAxes: ["boosterModule"],
+          scenario: { ...scenario, boosterModuleId: module.id, boosterGainDb: module.defaultGainDb },
+          description: `Switch booster module to ${module.name}` });
       }
     }
+    candidates.push({ changedAxes: ["raman"],
+      scenario: { ...scenario, ramanEnabled: !scenario.ramanEnabled,
+        ramanOnOffGainDb: scenario.ramanEnabled ? 0 : (scenario.ramanOnOffGainDb || 16) },
+      description: scenario.ramanEnabled ? "Disable Raman assistance" : "Enable Raman assistance" });
     const board = platform.lines.find((b) => b.id === scenario.boardId);
     for (const mod of board.formats) {
       if (mod !== scenario.modulation) {
@@ -122,15 +133,15 @@
         scenario: { ...scenario, attenuatorPadDb: (scenario.attenuatorPadDb || 0) + padDb },
         description: `Add a ${padDb} dB fixed attenuator pad before the receiver` });
     }
-    // one high-value two-axis combo: best-reach board + Raman architecture together
+    // one high-value two-axis combo: best-reach board + Raman assistance together
     const reachBoard = platform.lines.find((b) => b.formats.includes("QPSK") && b.rates.includes(scenario.rate));
-    if (reachBoard && (reachBoard.id !== scenario.boardId || scenario.architectureId !== "raman")) {
-      const changedAxes = ["board", "architecture"];
+    if (reachBoard && (reachBoard.id !== scenario.boardId || !scenario.ramanEnabled)) {
+      const changedAxes = ["board", "raman"];
       if (scenario.modulation !== "QPSK") changedAxes.push("modulation");
       candidates.push({ changedAxes,
-        scenario: { ...scenario, boardId: reachBoard.id, modulation: "QPSK", architectureId: "raman",
-          ramanOnOffGainDb: catalog.architecturePresets.raman.defaultRamanOnOffGainDb },
-        description: `Switch to ${reachBoard.name} + QPSK + Terminal Super Raman architecture` });
+        scenario: { ...scenario, boardId: reachBoard.id, modulation: "QPSK", ramanEnabled: true,
+          ramanOnOffGainDb: scenario.ramanOnOffGainDb || 16 },
+        description: `Switch to ${reachBoard.name} + QPSK + Raman-assisted amplification` });
     }
 
     return candidates;
