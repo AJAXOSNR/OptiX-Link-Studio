@@ -95,6 +95,16 @@ input[type=range] { width: 100%; accent-color: var(--red); margin-top: 9px; }
 .reverse .laser-line { background: linear-gradient(90deg, #f6b1b4, var(--red)); }
 .reverse .laser-line:after { right: auto; left: -1px; border-left: 0; border-right: 7px solid #f6b1b4; }
 .distance-chip { display: inline-block; border: 1px solid var(--line); padding: 7px 12px; border-radius: 99px; font-size: 10px; font-weight: 800; margin-top: 4px; background: white; }
+.signal-flow { overflow-x: auto; padding: 24px 4px 4px; }
+.signal-flow-row { display: flex; align-items: center; gap: 0; min-width: max-content; }
+.flow-node { border: 1px solid var(--line); border-left: 4px solid #98a2b3; border-radius: 7px; padding: 10px 12px; background: white; min-width: 108px; text-align: center; flex: 0 0 auto; }
+.flow-node.line { border-left-color: var(--red); background: #fff8f8; }
+.flow-node.amp { border-left-color: #f2a900; }
+.flow-node small { display: block; color: #98a2b3; font-size: 7px; letter-spacing: .08em; font-weight: 800; white-space: nowrap; }
+.flow-node strong { display: block; font-size: 9px; margin-top: 4px; white-space: nowrap; }
+.flow-arrow { flex: 0 0 34px; height: 2px; background: linear-gradient(90deg, var(--red), #f6b1b4); position: relative; margin: 0 6px; }
+.flow-arrow:after { content: ""; position: absolute; right: -1px; top: -3px; border-left: 7px solid #f6b1b4; border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+.flow-badge { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); background: #fff4df; color: #8a5700; font-size: 7px; font-weight: 800; padding: 2px 5px; border-radius: 99px; white-space: nowrap; }
 .metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin: 14px 0; }
 .metrics article { background: white; border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
 .metric-icon { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 6px; font-size: 12px; float: right; background: #f2f4f7; }

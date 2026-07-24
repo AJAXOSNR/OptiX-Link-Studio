@@ -171,29 +171,7 @@
             <div><h3 id="topologyHeading">Unrepeatered bidirectional span</h3><p id="topologySub">400G coherent service · dual fiber</p></div>
             <span id="spectrumBadge">100 GHz flex-grid</span>
           </div>
-          <div class="topology">
-            <div class="site">
-              <div class="site-name"><span>A</span><div><strong>Terminal A</strong><small>OSN 9800</small></div></div>
-              <div class="board-stack">
-                <div class="board client"><small>CLIENT</small><strong id="topClientA">TNV2T601</strong></div>
-                <div class="board line"><small>LINE · QPSK</small><strong id="topLineA">TNU2N402PT52</strong></div>
-                <div class="board amp"><small>AMPLIFICATION</small><strong id="topAmpA">HBA + RAU2</strong></div>
-              </div>
-            </div>
-            <div class="fiber">
-              <div class="fiber-direction"><span>Tx A → B</span><div class="laser-line"><i></i></div></div>
-              <div class="distance-chip" id="distanceChip">200 km · G.652.D</div>
-              <div class="fiber-direction reverse"><span>Tx B → A</span><div class="laser-line"><i></i></div></div>
-            </div>
-            <div class="site right">
-              <div class="site-name"><span>B</span><div><strong>Terminal B</strong><small>OSN 9800</small></div></div>
-              <div class="board-stack">
-                <div class="board client"><small>CLIENT</small><strong id="topClientB">TNV2T601</strong></div>
-                <div class="board line"><small>LINE · QPSK</small><strong id="topLineB">TNU2N402PT52</strong></div>
-                <div class="board amp"><small>AMPLIFICATION</small><strong id="topAmpB">HBA + RAU2</strong></div>
-              </div>
-            </div>
-          </div>
+          <div class="signal-flow" id="signalFlow"></div>
         </section>
 
         <section class="metrics">

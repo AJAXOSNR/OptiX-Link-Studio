@@ -91,7 +91,35 @@
     els.engineeringOnly.style.display = viewName === "engineering" ? "" : "none";
   }
 
+  function flowNode(role, name, kind) {
+    return `<div class="flow-node ${kind || ""}"><small>${role}</small><strong>${name}</strong></div>`;
+  }
+
+  function flowArrow(badge) {
+    return `<div class="flow-arrow">${badge ? `<span class="flow-badge">${badge}</span>` : ""}</div>`;
+  }
+
+  function renderSignalFlow(r) {
+    const nodes = [
+      flowNode("CLIENT TX", r.client.name),
+      flowArrow(),
+      flowNode(`LINE TX &middot; ${r.modulation}`, r.board.name, "line"),
+      flowArrow(),
+      flowNode("BOOSTER", r.boosterModule.name, "amp"),
+      flowArrow(r.ramanEnabled ? "RAMAN" : null),
+      flowNode("FIBER", `${r.distanceKm} km`),
+      flowArrow(),
+      flowNode("PREAMP/LINE", r.preampModule.name, "amp"),
+      flowArrow(),
+      flowNode(`LINE RX &middot; ${r.modulation}`, r.board.name, "line"),
+      flowArrow(),
+      flowNode("CLIENT RX", r.client.name)
+    ];
+    els.signalFlow.innerHTML = `<div class="signal-flow-row">${nodes.join("")}</div>`;
+  }
+
   function render(r) {
+    renderSignalFlow(r);
     const statusText = r.verdict.pass ? "SCREENING PASS" : "DESIGN NOT CLOSED";
     els.statusPill.className = `status-pill ${r.verdict.pass ? "pass" : "fail"}`;
     els.statusPill.textContent = statusText;
@@ -103,10 +131,6 @@
     els.topologyHeading.textContent = r.topologyMode === "multiSpan"
       ? `Multi-span link (${r.siteCount} sites)`
       : "Unrepeatered bidirectional span";
-    els.distanceChip.textContent = `${r.distanceKm} km · ${els.fiberType.options[els.fiberType.selectedIndex].text}`;
-    for (const id of ["topLineA", "topLineB"]) els[id].textContent = r.board.name;
-    for (const id of ["topClientA", "topClientB"]) els[id].textContent = r.client.name;
-    for (const id of ["topAmpA", "topAmpB"]) els[id].textContent = architectureSummary;
 
     els.lossMetric.textContent = `${r.designLossDb.toFixed(1)} dB`;
     els.lossDetail.textContent = `${r.fiberLossDb.toFixed(1)} fiber + ${r.passiveLossDb.toFixed(1)} passive + ${r.designMarginDb.toFixed(1)} margin`;
