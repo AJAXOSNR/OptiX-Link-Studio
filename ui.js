@@ -51,6 +51,11 @@
     const options = platform.amplifierModules.map((m) => `<option value="${m.id}">${m.name}</option>`).join("");
     els.boosterModule.innerHTML = options;
     els.preampModule.innerHTML = options;
+    // Quick presets are only defined against the um platform's real TNG2/OACU module ids
+    // (see AMPLIFIER_PRESETS) -- disabled elsewhere rather than silently no-op-ing on a
+    // platform whose amplifierModules don't contain those ids.
+    els.architecturePreset.disabled = els.platform.value !== "um";
+    els.architecturePreset.value = "";
   }
 
   function selectedAmplifierModule(selectEl) {
@@ -59,12 +64,19 @@
   }
 
   function syncAmplifierCapabilities() {
-    const booster = selectedAmplifierModule(els.boosterModule);
-    els.boosterModuleNote.textContent =
-      `${booster.note} (gain ${booster.gainRangeDb[0]}-${booster.gainRangeDb[1]} dB, NF ${booster.nfDb} dB, ${booster.dataConfidence})`;
-    els.boosterGain.min = String(booster.gainRangeDb[0]);
-    els.boosterGain.max = String(booster.gainRangeDb[1]);
-    els.boosterGain.value = String(booster.defaultGainDb);
+    els.boosterModule.disabled = els.bypassBooster.checked;
+    els.boosterGain.disabled = els.bypassBooster.checked;
+    if (els.bypassBooster.checked) {
+      els.boosterGain.value = "0";
+      els.boosterModuleNote.textContent = "Direct launch -- no booster stage (bypassed)";
+    } else {
+      const booster = selectedAmplifierModule(els.boosterModule);
+      els.boosterModuleNote.textContent =
+        `${booster.note} (gain ${booster.gainRangeDb[0]}-${booster.gainRangeDb[1]} dB, NF ${booster.nfDb} dB, ${booster.dataConfidence})`;
+      els.boosterGain.min = String(booster.gainRangeDb[0]);
+      els.boosterGain.max = String(booster.gainRangeDb[1]);
+      els.boosterGain.value = String(booster.defaultGainDb);
+    }
 
     const preamp = selectedAmplifierModule(els.preampModule);
     els.preampModuleNote.textContent =
@@ -79,6 +91,37 @@
     } else if (Number(els.ramanGain.value) === 0) {
       els.ramanGain.value = "16";
     }
+  }
+
+  // Quick-preset shortcuts (restored from the pre-rewrite architecturePresets, mapped onto
+  // real TNG2/OACU modules from the um platform's catalog). "ropa" was dropped -- no real
+  // module in this catalog matches its old 1.6 dB NF (a distributed-EDF mechanism, not a
+  // lumped-amp gain/NF trade-off), so keeping it would mean either fabricating a number or
+  // silently under-delivering on a name that used to mean something specific.
+  const AMPLIFIER_PRESETS = {
+    raman: { name: "Terminal Super Raman", boosterModuleId: "oacu21s", bypassBooster: false,
+      preampModuleId: "oacu32s", ramanEnabled: true, ramanOnOffGainDb: 16 },
+    hybrid: { name: "Hybrid terminal Raman", boosterModuleId: "oacu14s", bypassBooster: false,
+      preampModuleId: "oacu25s", ramanEnabled: true, ramanOnOffGainDb: 11 },
+    edfa: { name: "Terminal EDFA only", boosterModuleId: "oacu21s", bypassBooster: false,
+      preampModuleId: "oacu32s", ramanEnabled: false, ramanOnOffGainDb: 0 },
+    ramanOnly: { name: "Raman preamp only (no booster)", boosterModuleId: "oacu21s", bypassBooster: true,
+      preampModuleId: "oacu32s", ramanEnabled: true, ramanOnOffGainDb: 16 }
+  };
+
+  function getAmplifierPreset(presetId) {
+    return AMPLIFIER_PRESETS[presetId];
+  }
+
+  function applyAmplifierPreset(presetId) {
+    const preset = AMPLIFIER_PRESETS[presetId];
+    if (!preset) return;
+    els.boosterModule.value = preset.boosterModuleId;
+    els.bypassBooster.checked = preset.bypassBooster;
+    els.preampModule.value = preset.preampModuleId;
+    els.ramanEnabled.checked = preset.ramanEnabled;
+    syncAmplifierCapabilities();
+    if (preset.ramanEnabled) els.ramanGain.value = String(preset.ramanOnOffGainDb);
   }
 
   let currentView = "executive";
@@ -105,7 +148,7 @@
       flowArrow(),
       flowNode(`LINE TX &middot; ${r.modulation}`, r.board.name, "line"),
       flowArrow(),
-      flowNode("BOOSTER", r.boosterModule.name, "amp")
+      flowNode("BOOSTER", r.bypassBooster ? "None (bypassed)" : r.boosterModule.name, "amp")
     ];
     if (r.topologyMode === "multiSpan") {
       r.sitesForDiagram.forEach((site, idx) => {
@@ -163,7 +206,7 @@
     els.statusPill.className = `status-pill ${r.verdict.pass ? "pass" : "fail"}`;
     els.statusPill.textContent = statusText;
     els.scenarioTitle.textContent = `${r.rate}G · ${r.distanceKm} km`;
-    const architectureSummary = `${r.boosterModule.name} + ${r.preampModule.name}${r.ramanEnabled ? " + Raman" : ""}`;
+    const architectureSummary = `${r.bypassBooster ? "Direct launch" : r.boosterModule.name} + ${r.preampModule.name}${r.ramanEnabled ? " + Raman" : ""}`;
     els.architectureTitle.textContent = architectureSummary;
     els.distanceOut.value = `${r.distanceKm} km`;
     els.topologySub.textContent = `${r.rate}G ${r.modulation} coherent service · dual fiber`;
@@ -192,7 +235,7 @@
     const effectiveRamanGain = r.ramanEnabled ? r.ramanOnOffGainDb : 0;
     const steps = [
       { label: "Launch", value: r.launchPowerDbm, type: "gain" },
-      { label: "Booster gain", value: r.boosterGainDb, type: "gain" },
+      { label: "Booster gain", value: r.bypassBooster ? 0 : r.boosterGainDb, type: "gain" },
       { label: "Fiber + passive loss", value: -(r.fiberLossDb + r.passiveLossDb), type: "loss" },
       { label: "Raman gain", value: effectiveRamanGain, type: "gain" },
       { label: "Preamp gain", value: r.preampGainDb, type: "gain" },
@@ -294,5 +337,5 @@
     `).join("");
   }
 
-  OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, selectedPdlDb, syncBoardCapabilities, populateAmplifierSelects, selectedAmplifierModule, syncAmplifierCapabilities, render, renderRecommendations, renderSiteCards, badgeHtml, setView };
+  OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, selectedPdlDb, syncBoardCapabilities, populateAmplifierSelects, selectedAmplifierModule, syncAmplifierCapabilities, applyAmplifierPreset, getAmplifierPreset, render, renderRecommendations, renderSiteCards, badgeHtml, setView };
 })();

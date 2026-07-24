@@ -40,6 +40,7 @@
       designMarginDb: Number(els.designMargin.value),
       boosterModule: OLS.ui.selectedAmplifierModule(els.boosterModule),
       boosterGainDb: Number(els.boosterGain.value),
+      bypassBooster: els.bypassBooster.checked,
       preampModule: OLS.ui.selectedAmplifierModule(els.preampModule),
       preampGainDb: Number(els.preampGain.value),
       ramanEnabled: els.ramanEnabled.checked,
@@ -62,9 +63,9 @@
       ramanOnOffGainDb: i.ramanEnabled ? i.ramanOnOffGainDb : 0,
       preampGainDb: i.preampGainDb,
       preampNfDb: i.preampModule.nfDb,
-      boosterGainDb: i.boosterGainDb,
-      boosterNfDb: i.boosterModule.nfDb,
-      boosterLabel: i.boosterModule.name,
+      boosterGainDb: i.bypassBooster ? 0 : i.boosterGainDb,
+      boosterNfDb: i.bypassBooster ? 0 : i.boosterModule.nfDb,
+      boosterLabel: i.bypassBooster ? "None (direct launch)" : i.boosterModule.name,
       preampLabel: i.preampModule.name,
       fiberLabel: `${i.distanceKm} km ${els.fiberType.options[els.fiberType.selectedIndex].text}`
     });
@@ -156,9 +157,9 @@
     const built = OLS.topology.buildMultiSpanChain({
       launchPowerDbm: i.launchPowerDbm,
       sites: siteInputs,
-      boosterGainDb: i.boosterGainDb,
-      boosterNfDb: i.boosterModule.nfDb,
-      boosterLabel: i.boosterModule.name
+      boosterGainDb: i.bypassBooster ? 0 : i.boosterGainDb,
+      boosterNfDb: i.bypassBooster ? 0 : i.boosterModule.nfDb,
+      boosterLabel: i.bypassBooster ? "None (direct launch)" : i.boosterModule.name
     });
     const primaryFiber = OLS.catalog.fiberTypes[sites[0].fiberTypeId];
     const linkResult = OLS.topology.computeLinkOsnr({
@@ -213,6 +214,7 @@
     els.designMargin.value = "3";
     OLS.ui.populateAmplifierSelects();
     els.boosterModule.value = "oacu21s";
+    els.bypassBooster.checked = false;
     els.preampModule.value = "oacu32s";
     els.ramanEnabled.checked = true;
     OLS.ui.syncAmplifierCapabilities();
@@ -239,7 +241,21 @@
   els.rate.addEventListener("change", calculate);
   els.modulation.addEventListener("change", calculate);
   els.distance.addEventListener("input", () => { els.distanceOut.value = `${els.distance.value} km`; calculate(); });
+  els.architecturePreset.addEventListener("change", () => {
+    if (els.architecturePreset.value) {
+      const presetId = els.architecturePreset.value;
+      OLS.ui.applyAmplifierPreset(presetId);
+      if (topologyMode === "multiSpan") {
+        const preset = OLS.ui.getAmplifierPreset(presetId);
+        sites.forEach((s) => { s.ampModuleId = preset.preampModuleId; s.ramanEnabled = preset.ramanEnabled; });
+        OLS.ui.renderSiteCards(sites);
+      }
+      els.architecturePreset.value = "";
+      calculate();
+    }
+  });
   els.boosterModule.addEventListener("change", () => { OLS.ui.syncAmplifierCapabilities(); calculate(); });
+  els.bypassBooster.addEventListener("change", () => { OLS.ui.syncAmplifierCapabilities(); calculate(); });
   els.preampModule.addEventListener("change", () => { OLS.ui.syncAmplifierCapabilities(); calculate(); });
   els.ramanEnabled.addEventListener("change", () => { OLS.ui.syncAmplifierCapabilities(); calculate(); });
   els.pdlTier.addEventListener("change", calculate);

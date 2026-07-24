@@ -127,11 +127,22 @@
 
         <div class="divider"><span>Optical line system</span></div>
 
+        <label>Quick preset (optional, U/M24 platform only)
+          <select id="architecturePreset">
+            <option value="">— Select to auto-fill —</option>
+            <option value="raman">Terminal Super Raman</option>
+            <option value="hybrid">Hybrid terminal Raman</option>
+            <option value="edfa">Terminal EDFA only</option>
+            <option value="ramanOnly">Raman preamp only (no booster)</option>
+          </select>
+        </label>
+
         <label>Booster module (Tx side)
           <select id="boosterModule"></select>
           <span class="field-note" id="boosterModuleNote"></span>
         </label>
         <div class="unit-input"><input id="boosterGain" type="number" value="18" min="0" max="35" step="0.5"><span>dB</span></div>
+        <label><input type="checkbox" id="bypassBooster"> Bypass booster (direct launch into fiber)</label>
 
         <label>Preamp / line module (Rx side)
           <select id="preampModule"></select>
