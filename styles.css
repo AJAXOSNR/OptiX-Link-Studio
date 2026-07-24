@@ -157,6 +157,10 @@ footer { max-width: 1450px; margin: 0 auto; padding: 22px 28px; border-top: 1px 
 .confidence-badge { display: inline-block; margin-top: 4px; padding: 2px 6px; border-radius: 99px; font-size: 8px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .confidence-badge.published { background: #e7f6ef; color: #10724b; }
 .confidence-badge.estimated { background: #fff4df; color: #8a5700; }
+.effort-badge { display: inline-block; margin-left: 6px; padding: 2px 6px; border-radius: 99px; font-size: 8px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.effort-badge.low { background: #e7f6ef; color: #10724b; }
+.effort-badge.medium { background: #fff4df; color: #8a5700; }
+.effort-badge.high { background: #ffebec; color: #a7141b; }
 #ramanGain:disabled { background: #f2f4f7; color: #98a2b3; cursor: not-allowed; }
 @media print {
   .topbar, .control-panel, .run-button, footer { display: none !important; }

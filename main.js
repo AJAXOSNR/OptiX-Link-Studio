@@ -66,6 +66,7 @@
     });
 
     const minMargin = Math.min(verdict.osnrMarginDb, verdict.powerMarginDb);
+    let topRecommendation = null;
     if (!verdict.pass || minMargin < 1) {
       const scenarioForRecommender = {
         platformId: i.platformId, boardId: i.board.id, rate: i.rate, modulation: i.modulation,
@@ -73,7 +74,9 @@
         passiveLossDb: i.passiveLossDb, designMarginDb: i.designMarginDb,
         architectureId: i.architectureId, launchPowerDbm: i.launchPowerDbm, ramanOnOffGainDb: i.ramanOnOffGainDb
       };
-      OLS.ui.renderRecommendations(OLS.recommender.findImprovements(scenarioForRecommender));
+      const recommendations = OLS.recommender.findImprovements(scenarioForRecommender);
+      OLS.ui.renderRecommendations(recommendations);
+      topRecommendation = recommendations[0] || null;
     } else {
       OLS.ui.renderRecommendations(null); // comfortable pass -- recommender not run, nothing to fix
     }
@@ -85,7 +88,8 @@
       osnrDb: linkResult.osnrDb,
       receiverInputDbm: linkResult.receiverInputDbm,
       requiredOsnrDb,
-      verdict
+      verdict,
+      topRecommendation
     });
   }
 
@@ -136,7 +140,7 @@
     OLS.ui.render({
       ...i, distanceKm: totalDistanceKm, fiberLossDb, passiveLossDb, designLossDb,
       osnrDb: linkResult.osnrDb, receiverInputDbm: linkResult.receiverInputDbm,
-      requiredOsnrDb, verdict
+      requiredOsnrDb, verdict, topRecommendation: null
     });
     OLS.ui.renderSiteCards(sites);
   }

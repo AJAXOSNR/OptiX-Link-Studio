@@ -192,30 +192,33 @@
         <section class="decision-card" id="executiveOnly">
           <div class="card-heading"><div><p class="step">EXECUTIVE VERDICT</p><h3 id="execTitle">Assessment pending</h3></div><span class="decision-score" id="execBadge">—</span></div>
           <p class="decision-copy" id="execCopy"></p>
+          <p class="decision-copy" id="execTopAction" style="display:none"></p>
           <p class="decision-copy" id="execConfidenceNote" style="font-size:9px;color:var(--muted)"></p>
         </section>
 
-        <section class="analysis-grid">
-          <article class="budget-card" id="engineeringOnly">
-            <div class="card-heading"><div><p class="step">POWER & OSNR</p><h3>Link budget waterfall</h3></div><button class="icon-button" title="Model information">i</button></div>
-            <div class="waterfall" id="waterfall"></div>
-            <div class="budget-table" id="budgetTable"></div>
-          </article>
+        <div id="engineeringOnly">
+          <section class="analysis-grid">
+            <article class="budget-card">
+              <div class="card-heading"><div><p class="step">POWER & OSNR</p><h3>Link budget waterfall</h3></div><button class="icon-button" title="Model information">i</button></div>
+              <div class="waterfall" id="waterfall"></div>
+              <div class="budget-table" id="budgetTable"></div>
+            </article>
 
-          <article class="decision-card">
-            <div class="card-heading"><div><p class="step">SOLUTION VERDICT</p><h3 id="decisionTitle">Assessment pending</h3></div><span class="decision-score" id="decisionScore">—</span></div>
-            <p class="decision-copy" id="decisionCopy"></p>
-            <div class="approval-note">
-              <span>!</span>
-              <p><strong>Procurement gate</strong>This screening model does not replace Huawei’s Ultra-Long-Haul delivery design. Validate measured OTDR loss, Raman safety, pump power and vendor OSNR in NCE/engineering tools.</p>
-            </div>
-          </article>
-        </section>
+            <article class="decision-card">
+              <div class="card-heading"><div><p class="step">SOLUTION VERDICT</p><h3 id="decisionTitle">Assessment pending</h3></div><span class="decision-score" id="decisionScore">—</span></div>
+              <p class="decision-copy" id="decisionCopy"></p>
+              <div class="approval-note">
+                <span>!</span>
+                <p><strong>Procurement gate</strong>This screening model does not replace Huawei’s Ultra-Long-Haul delivery design. Validate measured OTDR loss, Raman safety, pump power and vendor OSNR in NCE/engineering tools.</p>
+              </div>
+            </article>
+          </section>
 
-        <section class="alternatives-card">
-          <div class="card-heading"><div><p class="step">RECOMMENDATIONS</p><h3 id="recommendationsTitle">Feasible configurations</h3></div></div>
-          <div class="alternatives" id="recommendations"></div>
-        </section>
+          <section class="alternatives-card">
+            <div class="card-heading"><div><p class="step">RECOMMENDATIONS</p><h3 id="recommendationsTitle">Feasible configurations</h3></div></div>
+            <div class="alternatives" id="recommendations"></div>
+          </section>
+        </div>
       </div>
     </section>
   </main>

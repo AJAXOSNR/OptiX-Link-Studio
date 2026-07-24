@@ -8,6 +8,22 @@
 })(typeof window !== "undefined" ? window : globalThis, function (catalog, physics, topology) {
   "use strict";
 
+  const EFFORT_BY_AXIS = {
+    launchPower: "Low", attenuatorPad: "Low", modulation: "Low",
+    passiveLoss: "Medium", board: "Medium", architecture: "Medium",
+    fiber: "High"
+  };
+  const EFFORT_RANK = { Low: 0, Medium: 1, High: 2 };
+
+  function effortForAxes(changedAxes) {
+    let maxRank = 0;
+    for (const axis of changedAxes) {
+      const rank = EFFORT_RANK[EFFORT_BY_AXIS[axis] ?? "Medium"];
+      if (rank > maxRank) maxRank = rank;
+    }
+    return Object.keys(EFFORT_RANK).find((level) => EFFORT_RANK[level] === maxRank);
+  }
+
   function evaluate(scenario) {
     const platform = catalog.platforms[scenario.platformId];
     const board = platform.lines.find((b) => b.id === scenario.boardId);
@@ -127,7 +143,8 @@
           return null;
         }
         return { changedAxes: c.changedAxes, description: c.description, resultVerdict: verdict,
-          deltaMarginDb: Math.min(verdict.osnrMarginDb, verdict.powerMarginDb) };
+          deltaMarginDb: Math.min(verdict.osnrMarginDb, verdict.powerMarginDb),
+          effort: effortForAxes(c.changedAxes) };
       })
       .filter((r) => r && r.resultVerdict.pass);
 

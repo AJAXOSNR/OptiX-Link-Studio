@@ -119,6 +119,13 @@
       ? `This link closes with its full design margin intact. Binding constraint: ${r.verdict.bindingConstraint === "power" ? "receiver power range" : "OSNR"}.`
       : `This link does not close as configured. Binding constraint: ${r.verdict.bindingConstraint === "power" ? "receiver power range" : "OSNR"} — see Recommendations.`;
     els.execConfidenceNote.textContent = `Based on published + estimated OSN 9800 specs (${r.board.dataConfidence}) — vendor NCE validation required before delivery design.`;
+
+    if (r.topRecommendation) {
+      els.execTopAction.style.display = "";
+      els.execTopAction.innerHTML = `<strong>Recommended:</strong> ${r.topRecommendation.description} <span class="effort-badge ${r.topRecommendation.effort.toLowerCase()}">${r.topRecommendation.effort} effort</span>`;
+    } else {
+      els.execTopAction.style.display = "none";
+    }
   }
 
   function renderRecommendations(results) {
