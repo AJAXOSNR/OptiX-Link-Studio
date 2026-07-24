@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>OptiX Link Studio — Physics Sanity Check</title>
+<style>
+  body { font-family: ui-sans-serif, system-ui, sans-serif; padding: 24px; max-width: 720px; margin: 0 auto; }
+  .pass { color: #10724b; } .fail { color: #a7141b; }
+  li { margin: 8px 0; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Physics Sanity Check</h1>
+<p>Hand-checked reference scenarios. This is a regression guard for future formula changes,
+not a substitute for the automated <code>node --test test/</code> suite.</p>
+<ul id="results"></ul>
+<script src="data/catalog.js"></script>
+<script src="physics.js"></script>
+<script src="topology.js"></script>
+<script>
+  const results = [];
+  function check(name, actual, expectedMin, expectedMax) {
+    const pass = actual >= expectedMin && actual <= expectedMax;
+    results.push({ name, pass, detail: `got ${actual.toFixed(2)}, expected [${expectedMin}, ${expectedMax}]` });
+  }
+
+  // Reference scenario: 400G QPSK, 280km, G.652.D, terminal Raman -- hand-verified (and
+  // independently re-verified by a Task 10 code reviewer) to close with +5.25dB OSNR margin
+  // and +8.8dB receiver-power margin. NOT 200km: the app's own 200km UI default is OSNR-healthy
+  // but receiver-power-overloaded for this architecture (a real finding, not a bug -- see the
+  // Task 8/9 calibration revision note) and correctly shows FAIL, which would make a poor
+  // reference scenario for a stakeholder-facing "is the physics engine sane" sanity check.
+  const fiber = OLS.catalog.fiberTypes.g652;
+  const built = OLS.topology.buildUnrepeateredChain({
+    launchPowerDbm: 19, distanceKm: 280, attenuationDbPerKm: 0.21, passiveLossDb: 3,
+    ramanOnOffGainDb: 16, preampGainDb: 20, preampNfDb: 2.1
+  });
+  const linkResult = OLS.topology.computeLinkOsnr({
+    ...built, kNli: fiber.nonlinearCoeffPerWKm * OLS.catalog.NLI_SCALING_FACTOR, refLengthKm: 100
+  });
+  check("400G QPSK / 280km / G.652.D / terminal Raman: OSNR in a plausible range", linkResult.osnrDb, 15, 30);
+
+  const verdict = OLS.physics.verdict({
+    estimatedOsnrDb: linkResult.osnrDb, requiredOsnrDb: 17.5, designMarginDb: 3,
+    receiverInputDbm: linkResult.receiverInputDbm, rxSensitivityDbm: -18, rxOverloadDbm: 2
+  });
+  check("Same scenario: verdict is PASS", verdict.pass ? 1 : 0, 1, 1);
+
+  check("K_ASE_DB lands near the textbook ~58dB constant", OLS.physics.K_ASE_DB, 57, 59);
+
+  document.getElementById("results").innerHTML = results.map((r) =>
+    `<li class="${r.pass ? "pass" : "fail"}">${r.pass ? "PASS" : "FAIL"} — ${r.name} (${r.detail})</li>`
+  ).join("");
+</script>
+</body>
+</html>
