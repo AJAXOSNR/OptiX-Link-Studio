@@ -2099,6 +2099,29 @@ git commit -m "feat: browser-facing physics sanity harness for non-technical ver
   publicly available and are `"estimated"` throughout; closing that gap requires access to
   Huawei's restricted NCE/partner documentation, which is out of reach for a public-web
   research pass.
+- **Found by the final whole-branch review, deliberately deferred rather than fixed:**
+  - Spec §9's Engineering-detail requirement for "the per-stage NF cascade breakdown, the
+    nonlinear term broken out per span in multi-span mode" is not implemented — the budget
+    table (Task 8, extended by Task 12) shows only aggregate rows (raw loss, Raman gain,
+    estimated/required OSNR, OSNR/power margins), even though `physics.walkChainOsnr` already
+    returns `stageOsnrValues` and `topology.computeLinkOsnr`'s inputs carry per-span nonlinear
+    data. Surfacing this is real UI work, not a quick fix.
+  - Spec §9's "Multi-span mode replaces the single fiber-link graphic with a horizontal
+    site-chain visualization" was not built — multi-span site cards live in the input panel,
+    not the results topology card. The topology header text itself was fixed (the
+    final-review fix commit: it now reads "Multi-span link (N sites)" instead of staying
+    hardcoded "Unrepeatered bidirectional span"), but the actual chain graphic replacement
+    was not.
+  - The results waterfall (`ui.js`'s `render()`) draws its Raman/preamp gain bars from the
+    globally-selected architecture preset in both topology modes — in multi-span mode this
+    doesn't reflect the actual per-site inline-amp gains the calculation used, even though the
+    final receiver-power number is correct. A future pass should source the waterfall from the
+    actual per-site chain in multi-span mode.
+  - `distanceChip`'s fiber-type label always reads the global `#fiberType` selector, even
+    though each multi-span site can pick its own fiber type independently. Cosmetic only.
+  - The two-axis recommender candidate's `changedAxes` ranking fix (final-review-fix) has no
+    dedicated automated test, unlike the rest of `recommender.js`'s pure logic — worth a
+    follow-on unit test if this function is touched again.
 
 ## Mid-execution correction: nonlinear calibration and receiver-overload recommender levers
 
