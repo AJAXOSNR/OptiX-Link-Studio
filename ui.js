@@ -48,6 +48,16 @@
     }
   }
 
+  let currentView = "executive";
+
+  function setView(viewName) {
+    currentView = viewName;
+    els.tabExecutive.classList.toggle("active", viewName === "executive");
+    els.tabEngineering.classList.toggle("active", viewName === "engineering");
+    els.executiveOnly.style.display = viewName === "executive" ? "" : "none";
+    els.engineeringOnly.style.display = viewName === "engineering" ? "" : "none";
+  }
+
   function render(r) {
     const statusText = r.verdict.pass ? "SCREENING PASS" : "DESIGN NOT CLOSED";
     els.statusPill.className = `status-pill ${r.verdict.pass ? "pass" : "fail"}`;
@@ -101,6 +111,14 @@
       ["Receiver power margin", `${r.verdict.powerMarginDb >= 0 ? "+" : ""}${r.verdict.powerMarginDb.toFixed(1)} dB`, r.verdict.powerMarginDb >= 0 ? "positive" : "negative"]
     ];
     els.budgetTable.innerHTML = rows.map((x) => `<div class="budget-row"><span>${x[0]}</span><strong class="${x[2] || ""}">${x[1]}</strong></div>`).join("");
+
+    els.execTitle.textContent = r.verdict.pass ? "Feasible for vendor validation" : "Not feasible as configured";
+    els.execBadge.textContent = r.verdict.pass ? "PASS" : "FAIL";
+    els.execBadge.style.color = r.verdict.pass ? "var(--green)" : "var(--red)";
+    els.execCopy.textContent = r.verdict.pass
+      ? `This link closes with its full design margin intact. Binding constraint: ${r.verdict.bindingConstraint === "power" ? "receiver power range" : "OSNR"}.`
+      : `This link does not close as configured. Binding constraint: ${r.verdict.bindingConstraint === "power" ? "receiver power range" : "OSNR"} — see Recommendations.`;
+    els.execConfidenceNote.textContent = `Based on published + estimated OSN 9800 specs (${r.board.dataConfidence}) — vendor NCE validation required before delivery design.`;
   }
 
   function renderRecommendations(results) {
@@ -150,5 +168,5 @@
     `).join("");
   }
 
-  OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, syncBoardCapabilities, syncArchitectureCapabilities, render, renderRecommendations, renderSiteCards, badgeHtml };
+  OLS.ui = { populateBoardSelects, selectedLineBoard, selectedClientBoard, syncBoardCapabilities, syncArchitectureCapabilities, render, renderRecommendations, renderSiteCards, badgeHtml, setView };
 })();

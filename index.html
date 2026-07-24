@@ -146,6 +146,10 @@
             <h2>Engineering assessment</h2>
           </div>
           <div class="status-pill" id="statusPill">Calculating</div>
+          <div class="view-toggle">
+            <button class="view-tab active" data-view="executive" id="tabExecutive">Executive summary</button>
+            <button class="view-tab" data-view="engineering" id="tabEngineering">Engineering detail</button>
+          </div>
         </section>
 
         <section class="topology-card">
@@ -185,8 +189,14 @@
           <article><div class="metric-icon rx">◎</div><p>Receiver input</p><strong id="rxMetric">—</strong><small id="rxDetail">Per coherent superchannel</small><small id="rxRangeDetail"></small></article>
         </section>
 
+        <section class="decision-card" id="executiveOnly">
+          <div class="card-heading"><div><p class="step">EXECUTIVE VERDICT</p><h3 id="execTitle">Assessment pending</h3></div><span class="decision-score" id="execBadge">—</span></div>
+          <p class="decision-copy" id="execCopy"></p>
+          <p class="decision-copy" id="execConfidenceNote" style="font-size:9px;color:var(--muted)"></p>
+        </section>
+
         <section class="analysis-grid">
-          <article class="budget-card">
+          <article class="budget-card" id="engineeringOnly">
             <div class="card-heading"><div><p class="step">POWER & OSNR</p><h3>Link budget waterfall</h3></div><button class="icon-button" title="Model information">i</button></div>
             <div class="waterfall" id="waterfall"></div>
             <div class="budget-table" id="budgetTable"></div>

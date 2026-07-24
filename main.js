@@ -147,6 +147,7 @@
   }
 
   function reset() {
+    OLS.ui.setView("executive");
     els.platform.value = "um";
     OLS.ui.populateBoardSelects();
     els.lineBoard.value = "n402";
@@ -175,6 +176,8 @@
   els.runBtn.addEventListener("click", calculate);
   els.resetBtn.addEventListener("click", reset);
   els.printBtn.addEventListener("click", () => window.print());
+  els.tabExecutive.addEventListener("click", () => OLS.ui.setView("executive"));
+  els.tabEngineering.addEventListener("click", () => OLS.ui.setView("engineering"));
 
   els.modeUnrepeatered.addEventListener("change", () => {
     topologyMode = "unrepeatered";

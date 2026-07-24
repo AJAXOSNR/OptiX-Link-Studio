@@ -69,6 +69,9 @@ input[type=range] { width: 100%; accent-color: var(--red); margin-top: 9px; }
 .status-pill.pass { background: #e7f6ef; color: #10724b; border-color: #a4ddc6; }
 .status-pill.conditional { background: #fff4df; color: #8a5700; border-color: #eed29b; }
 .status-pill.fail { background: #ffebec; color: #a7141b; border-color: #f3b4b7; }
+.view-toggle { display: flex; gap: 6px; }
+.view-tab { border: 1px solid #526176; background: transparent; color: #b7c2d1; border-radius: 99px; padding: 6px 12px; font-size: 10px; font-weight: 800; cursor: pointer; }
+.view-tab.active { background: white; color: var(--navy); }
 .topology-card { padding: 23px 25px; }
 .topology-title p { color: var(--muted); font-size: 11px; margin: 5px 0 0; }
 .topology-title > span { background: #f2f4f7; border-radius: 5px; color: #475467; padding: 6px 8px; font-size: 9px; font-weight: 800; }
